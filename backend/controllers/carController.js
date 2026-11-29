@@ -1,4 +1,5 @@
 const Car = require("../models/Car");
+const { getCloudinaryConfig, uploadCarImage } = require("../services/cloudinaryStorage");
 
 function normalizeHandoverInstructions(value) {
     if (value === undefined) return "";
@@ -532,16 +533,10 @@ async function createCar(
             req.files || [];
 
 
-        const imagePaths =
-            uploadedFiles.map(
-                (file) => {
-
-                    return (
-                        `/uploads/cars/${file.filename}`
-                    );
-
-                }
-            );
+        const cloudinaryConfig = getCloudinaryConfig();
+        const imagePaths = cloudinaryConfig
+            ? await Promise.all(uploadedFiles.map(file => uploadCarImage(file, { config: cloudinaryConfig })))
+            : uploadedFiles.map(file => `/uploads/cars/${file.filename}`);
 
 
         // =================================================

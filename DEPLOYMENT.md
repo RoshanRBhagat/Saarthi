@@ -29,6 +29,7 @@ The blueprint expects:
 - `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`: Test Mode values only
 - `RAZORPAY_WEBHOOK_SECRET`: separate secret generated for the Test Mode webhook
 - `GEMINI_API_KEY`: needed for AI features; provider quotas or charges may apply, so check account pricing/limits before enabling it
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` are optional. Set all three to store newly uploaded host car images in Cloudinary instead of the Render filesystem. Keep the API secret only in Render's environment settings. Cloudinary's free plan has monthly usage limits; monitor its dashboard.
 
 Render services use shared regional outbound IP ranges. After the service exists, open its Render dashboard Connect > Outbound and add the Singapore CIDR ranges to Atlas Network Access. These are shared ranges, not exclusive to this service. Dedicated outbound IPs require an additional paid plan and are outside this demo budget. Avoid Atlas 0.0.0.0/0 if possible; Atlas warns that it allows access attempts from anywhere. Use the dedicated least-privilege database user and strong credentials.
 

@@ -2,6 +2,7 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs/promises");
 const { getCarUploadsDir } = require("../services/storagePaths");
+const { getCloudinaryConfig } = require("../services/cloudinaryStorage");
 
 function isAllowedCarImage(file) {
     const extension = path.extname(String(file?.originalname || "")).toLowerCase();
@@ -21,8 +22,9 @@ function isAllowedCarImage(file) {
 // STORAGE CONFIGURATION
 // =========================================================
 
-const storage =
-    multer.diskStorage({
+const storage = getCloudinaryConfig()
+    ? multer.memoryStorage()
+    : multer.diskStorage({
 
         destination: (
             req,
