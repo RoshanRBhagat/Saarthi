@@ -66,6 +66,7 @@ const {
     recommendationRateLimit
 } = require("./middleware/aiRateLimit");
 const driverRoutes = require("./routes/driverRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 const CarReservation = require("./models/CarReservation");
 const RazorpayWebhookEvent = require("./models/RazorpayWebhookEvent");
 const DriverReservation = require("./models/DriverReservation");
@@ -208,6 +209,7 @@ app.use(
 );
 
 app.use("/api/drivers", driverRoutes);
+app.use("/api/admin", adminRoutes);
 
 
 /* =========================================================

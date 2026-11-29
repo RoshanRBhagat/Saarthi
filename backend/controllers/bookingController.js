@@ -1356,61 +1356,18 @@ async function updateHostBookingStatus(
         }
 
 
-        /* -------------------------------------------------
-           FIND HOST'S VEHICLES
-        ------------------------------------------------- */
-
-        const hostCars =
-            await Car.find({
-
-                ownerId:
-                    req.user._id
-
-            }).select(
-                "carId"
-            );
-
-
-        const hostCarIds =
-            hostCars.map(
-
-                car =>
-                    car.carId
-
-            );
-
-
-        if (
-            hostCarIds.length === 0
-        ) {
-
-            return res.status(404).json({
-
-                success: false,
-
-                message:
-                    "You do not have any vehicles."
-
-            });
-
+        /* Admins can act on any booking; hosts remain restricted to their own cars. */
+        let booking;
+        if (req.user.role === "admin") {
+            booking = await Booking.findOne({ bookingId });
+        } else {
+            const hostCars = await Car.find({ ownerId: req.user._id }).select("carId");
+            const hostCarIds = hostCars.map(car => car.carId);
+            if (hostCarIds.length === 0) {
+                return res.status(404).json({ success: false, message: "You do not have any vehicles." });
+            }
+            booking = await Booking.findOne({ bookingId, carId: { $in: hostCarIds } });
         }
-
-
-        /* -------------------------------------------------
-           FIND BOOKING
-        ------------------------------------------------- */
-
-        const booking =
-            await Booking.findOne({
-
-                bookingId,
-
-                carId: {
-                    $in:
-                        hostCarIds
-                }
-
-            });
 
 
         if (
@@ -1422,7 +1379,7 @@ async function updateHostBookingStatus(
                 success: false,
 
                 message:
-                    "Booking not found for your vehicles."
+                    req.user.role === "admin" ? "Booking not found." : "Booking not found for your vehicles."
 
             });
 
