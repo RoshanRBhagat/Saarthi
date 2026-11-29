@@ -3,11 +3,21 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Driver Management | Saarthi</title>
+    <title>Admin Dashboard | Saarthi</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin-refunds.css">
     <link rel="stylesheet" href="css/responsive.css">
     <style>
-        main { width: min(100% - 32px, 960px); margin: 40px auto; }
+        main { width: min(100% - 32px, 1120px); margin: 40px auto; }
+        .admin-overview { padding: 24px; margin-bottom: 24px; color: #fff; background: linear-gradient(120deg, #173c9a, #2563eb); border-radius: 18px; }
+        .admin-overview h1 { margin: 0 0 8px; }
+        .admin-overview p { margin: 0; }
+        .admin-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 20px 0 30px; }
+        .admin-action { display: block; padding: 20px; color: #14213d; background: #fff; border: 1px solid #dce4f0; border-radius: 14px; text-decoration: none; }
+        .admin-action:hover, .admin-action:focus-visible { border-color: #2563eb; outline: 2px solid #2563eb; }
+        .admin-action h2 { margin: 0 0 8px; font-size: 1.1rem; }
+        .admin-action p { margin: 0; color: #56657b; }
+        .admin-section-title { margin-top: 32px; }
         .application { padding: 20px; margin: 16px 0; background: #fff; border-radius: 14px; box-shadow: 0 4px 20px #0001; overflow-wrap: anywhere; }
         .application h2 { margin: 10px 0; }
         .driver-state { display: inline-block; padding: 5px 10px; border-radius: 999px; background: #eef2f7; color: #344054; font-size: .82rem; text-transform: capitalize; }
@@ -26,19 +36,43 @@
 <body>
     <nav class="navbar admin-navbar" aria-label="Administrator navigation">
         <div class="nav-container">
-            <a class="logo" href="index.html">Saarthi Admin</a>
+            <a class="logo" href="admin-drivers.html">Saarthi Admin</a>
             <div class="nav-links">
                 <a href="admin-drivers.html" aria-current="page">Driver management</a>
-                <a href="admin-refunds.html">Refund review</a>
+                <a href="#refund-management">Refund review</a>
             </div>
         </div>
     </nav>
     <main>
-        <h1>Driver management</h1>
-        <p>Review applications and manage active or suspended driver profiles.</p>
-        <p id="status" role="status" aria-live="polite"></p>
-        <section id="applications" aria-label="Driver profiles"></section>
+        <header class="admin-overview">
+            <h1>Admin Dashboard</h1>
+            <p>Manage driver applications and payment refund requests.</p>
+        </header>
+        <section class="admin-actions" aria-label="Administrator operations">
+            <a class="admin-action" href="#driver-management">
+                <h2>Driver management</h2>
+                <p>Review applications, approve drivers, or suspend and reactivate profiles.</p>
+            </a>
+            <a class="admin-action" href="#refund-management">
+                <h2>Refund review</h2>
+                <p>Review cancellation requests and process eligible refunds through Razorpay.</p>
+            </a>
+        </section>
+        <section id="driver-management" aria-labelledby="driver-heading">
+            <h2 id="driver-heading" class="admin-section-title">Driver management</h2>
+            <p>Review applications and manage active or suspended driver profiles.</p>
+            <p id="status" role="status" aria-live="polite"></p>
+            <section id="applications" aria-label="Driver profiles"></section>
+        </section>
+        <section id="refund-management" aria-labelledby="refund-heading">
+            <h2 id="refund-heading" class="admin-section-title">Refund review</h2>
+            <p>Review cancellation requests and process eligible refunds through Razorpay.</p>
+            <p id="refundStatus" class="refund-status" role="status" aria-live="polite">Loading requests…</p>
+            <section id="refundList" class="refund-list" aria-label="Refund requests"></section>
+        </section>
+        <p class="admin-note">Admin operations require an administrator account and are enforced by the Saarthi API.</p>
     </main>
     <script src="js/pages/admin-drivers.js"></script>
+    <script src="js/pages/admin-refunds.js"></script>
 </body>
 </html>
