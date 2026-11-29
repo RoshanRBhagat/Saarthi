@@ -5,6 +5,7 @@ const path = require("path");
 const Booking = require("../models/Booking");
 const Car = require("../models/Car");
 const { getDamageUploadsDir, getLegacyDamageUploadsDir } = require("../services/storagePaths");
+const { openStoredImageStream } = require("../services/gridFsStorage");
 
 const ALLOWED_PHASES = new Set(["pickup", "return"]);
 const ALLOWED_ANGLES = new Set([
@@ -53,6 +54,29 @@ async function streamInspectionPhoto(req, res, booking) {
             success: false,
             message: "Inspection photo not found."
         });
+    }
+
+    const gridFsReference = /^gridfs:([a-f\d]{24})$/i.exec(photo.path);
+    if (gridFsReference) {
+        const stored = await openStoredImageStream(gridFsReference[1], {
+            kind: "inspection",
+            bookingId,
+            phase,
+            angle
+        });
+        if (!stored) {
+            return res.status(404).json({ success: false, message: "Inspection photo not found in MongoDB storage." });
+        }
+
+        res.set("Cache-Control", "private, no-store");
+        res.set("X-Content-Type-Options", "nosniff");
+        res.set("Content-Type", stored.file.contentType);
+        res.set("Content-Length", String(stored.file.length));
+        stored.stream.once("error", () => {
+            if (!res.headersSent) res.status(404).json({ success: false, message: "Unable to read inspection photo." });
+            else res.destroy();
+        });
+        return stored.stream.pipe(res);
     }
 
     const expectedPrefix = `/uploads/damage/${bookingId}/${phase}/`;

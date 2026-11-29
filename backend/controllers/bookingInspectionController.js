@@ -9,6 +9,7 @@ const { compareBookingInspections } = require("../services/damageComparisonServi
 const { getDamageUploadsDir } = require("../services/storagePaths");
 const { replaceDirectory } = require("../services/atomicDirectory");
 const { getIndiaTodayStartUtc } = require("../services/bookingValidation");
+const { isGridFsStorageEnabled, storeImageBuffer, deleteStoredImage } = require("../services/gridFsStorage");
 
 const REQUIRED_ANGLES = [
     "front",
@@ -92,6 +93,31 @@ function validateBookingId(bookingId) {
 }
 
 async function savePhotoSetAtomically(bookingId, phase, decodedPhotos) {
+    if (isGridFsStorageEnabled()) {
+        const savedPhotos = [];
+        const storedImageIds = [];
+        try {
+            for (const photo of decodedPhotos) {
+                const contentType = {
+                    jpg: "image/jpeg",
+                    png: "image/png",
+                    webp: "image/webp"
+                }[photo.extension];
+                const imageId = await storeImageBuffer(photo.buffer, {
+                    filename: `${bookingId}-${phase}-${photo.angle}.${photo.extension}`,
+                    contentType,
+                    metadata: { kind: "inspection", bookingId, phase, angle: photo.angle }
+                });
+                storedImageIds.push(imageId);
+                savedPhotos.push({ angle: photo.angle, path: `gridfs:${imageId}`, capturedAt: new Date() });
+            }
+            return savedPhotos;
+        } catch (error) {
+            await Promise.all(storedImageIds.map(imageId => deleteStoredImage(imageId).catch(() => {})));
+            throw error;
+        }
+    }
+
     const bookingRoot = path.join(getDamageUploadsDir(), bookingId);
 
     await fs.mkdir(bookingRoot, { recursive: true });
@@ -132,6 +158,7 @@ async function savePhotoSetAtomically(bookingId, phase, decodedPhotos) {
 
 async function saveBookingInspection(req, res) {
     let uploadClaim = null;
+    let uncommittedGridFsPhotos = [];
     try {
         const { bookingId, phase } = req.params;
         const { photos, notes = "" } = req.body || {};
@@ -300,6 +327,7 @@ async function saveBookingInspection(req, res) {
             phase,
             decodedPhotos
         );
+        if (isGridFsStorageEnabled()) uncommittedGridFsPhotos = savedPhotos;
 
         // Persist evidence before making external AI calls, and only finalize the
         // inspection if this request still owns the MongoDB-backed upload lease.
@@ -330,6 +358,7 @@ async function saveBookingInspection(req, res) {
 
         booking = finalizedBooking;
         uploadClaim = null;
+        uncommittedGridFsPhotos = [];
 
         let analysis = null;
         let analysisError = null;
@@ -382,6 +411,10 @@ async function saveBookingInspection(req, res) {
             }
         });
     } catch (error) {
+        await Promise.all(uncommittedGridFsPhotos.map(photo => {
+            const match = /^gridfs:([a-f\d]{24})$/i.exec(photo.path || "");
+            return match ? deleteStoredImage(match[1]).catch(() => {}) : Promise.resolve();
+        }));
         if (uploadClaim) {
             const nestedPath = uploadClaim.fieldName;
             await Booking.updateOne(

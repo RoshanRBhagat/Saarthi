@@ -1,5 +1,5 @@
-function getHealthStatus(databaseReadyState, uploadStorageWritable = true) {
-    const ready = databaseReadyState === 1 && uploadStorageWritable === true;
+function getHealthStatus(databaseReadyState, uploadStorageReady = true, storageDescription = "writable") {
+    const ready = databaseReadyState === 1 && uploadStorageReady === true;
     return {
         httpStatus: ready ? 200 : 503,
         body: {
@@ -7,7 +7,7 @@ function getHealthStatus(databaseReadyState, uploadStorageWritable = true) {
             status: ready ? "ok" : "degraded",
             dependencies: {
                 database: databaseReadyState === 1 ? "connected" : "unavailable",
-                uploadStorage: uploadStorageWritable ? "writable" : "unavailable"
+                uploadStorage: uploadStorageReady ? storageDescription : "unavailable"
             }
         }
     };

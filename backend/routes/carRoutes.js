@@ -11,6 +11,7 @@ const {
 const {
     getAvailableCars,
     getCarById,
+    getCarImage,
     createCar,
     getHostCars,
     updateHostCarStatus,
@@ -36,6 +37,11 @@ const router =
 router.get(
     "/",
     getAvailableCars
+);
+
+router.get(
+    "/images/:imageId",
+    getCarImage
 );
 
 

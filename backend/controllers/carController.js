@@ -1,5 +1,10 @@
 const Car = require("../models/Car");
-const { getCloudinaryConfig, uploadCarImage } = require("../services/cloudinaryStorage");
+const {
+    isGridFsStorageEnabled,
+    storeImageBuffer,
+    openStoredImageStream,
+    deleteStoredImage
+} = require("../services/gridFsStorage");
 
 function normalizeHandoverInstructions(value) {
     if (value === undefined) return "";
@@ -322,6 +327,27 @@ async function getCarById(
 
 }
 
+async function getCarImage(req, res) {
+    try {
+        const stored = await openStoredImageStream(req.params.imageId, { kind: "car" });
+        if (!stored) return res.status(404).json({ success: false, message: "Car image not found." });
+
+        res.set("Content-Type", stored.file.contentType);
+        res.set("Content-Length", String(stored.file.length));
+        res.set("Cache-Control", "public, max-age=3600");
+        res.set("X-Content-Type-Options", "nosniff");
+        stored.stream.once("error", error => {
+            console.error("Car image stream error:", error.message);
+            if (!res.headersSent) res.status(404).json({ success: false, message: "Car image is unavailable." });
+            else res.destroy();
+        });
+        return stored.stream.pipe(res);
+    } catch (error) {
+        console.error("Car image retrieval error:", error.message);
+        return res.status(500).json({ success: false, message: "Unable to load car image." });
+    }
+}
+
 
 // =========================================================
 // CREATE NEW CAR
@@ -340,7 +366,7 @@ async function createCar(
     req,
     res
 ) {
-
+    const storedImageIds = [];
     try {
 
         const {
@@ -533,10 +559,20 @@ async function createCar(
             req.files || [];
 
 
-        const cloudinaryConfig = getCloudinaryConfig();
-        const imagePaths = cloudinaryConfig
-            ? await Promise.all(uploadedFiles.map(file => uploadCarImage(file, { config: cloudinaryConfig })))
-            : uploadedFiles.map(file => `/uploads/cars/${file.filename}`);
+        const imagePaths = [];
+        for (const file of uploadedFiles) {
+            if (isGridFsStorageEnabled()) {
+                const imageId = await storeImageBuffer(file.buffer, {
+                    filename: file.originalname,
+                    contentType: file.mimetype,
+                    metadata: { kind: "car", uploadedBy: String(user._id) }
+                });
+                storedImageIds.push(imageId);
+                imagePaths.push(`/api/cars/images/${imageId}`);
+            } else {
+                imagePaths.push(`/uploads/cars/${file.filename}`);
+            }
+        }
 
 
         // =================================================
@@ -670,6 +706,8 @@ async function createCar(
 
             });
 
+        storedImageIds.length = 0;
+
 
         // =================================================
         // SUCCESS
@@ -689,6 +727,12 @@ async function createCar(
 
 
     } catch (error) {
+
+        await Promise.all(storedImageIds.map(imageId =>
+            deleteStoredImage(imageId).catch(cleanupError => {
+                console.error("Unable to clean up an unreferenced car image:", cleanupError.message);
+            })
+        ));
 
         console.error(
             "Error creating car:",
@@ -1329,6 +1373,8 @@ module.exports = {
     getAvailableCars,
 
     getCarById,
+
+    getCarImage,
 
     createCar,
 

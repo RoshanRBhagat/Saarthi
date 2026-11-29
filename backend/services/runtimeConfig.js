@@ -1,4 +1,5 @@
 const path = require("path");
+const { getImageStorageProvider } = require("./gridFsStorage");
 
 const REQUIRED_PRODUCTION_VARIABLES = [
     "MONGODB_URI",
@@ -12,7 +13,13 @@ const REQUIRED_PRODUCTION_VARIABLES = [
 
 function getMissingProductionVariables(environment = process.env) {
     if (environment.NODE_ENV !== "production") return [];
-    const missing = REQUIRED_PRODUCTION_VARIABLES.filter(name => !String(environment[name] || "").trim());
+    const imageStorageProvider = getImageStorageProvider(environment);
+    const missing = REQUIRED_PRODUCTION_VARIABLES
+        .filter(name => name !== "SAARTHI_UPLOAD_DIR" || imageStorageProvider === "filesystem")
+        .filter(name => !String(environment[name] || "").trim());
+    if (!["filesystem", "mongodb"].includes(imageStorageProvider)) {
+        missing.push("IMAGE_STORAGE_PROVIDER (must be filesystem or mongodb)");
+    }
     const razorpayKeyId = String(environment.RAZORPAY_KEY_ID || "").trim();
     if (razorpayKeyId && !/^rzp_test_[a-z0-9]+$/i.test(razorpayKeyId)) {
         missing.push("RAZORPAY_KEY_ID (production currently accepts Test Mode keys only)");

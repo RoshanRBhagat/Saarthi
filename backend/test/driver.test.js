@@ -436,6 +436,10 @@ test("health status is ready only when MongoDB is connected", () => {
         }
     });
     assert.equal(getHealthStatus(1, false).httpStatus, 503);
+    assert.deepEqual(getHealthStatus(1, true, "mongodb").body.dependencies, {
+        database: "connected",
+        uploadStorage: "mongodb"
+    });
 });
 
 test("upload storage readiness probe requires a writable existing directory", async () => {
@@ -472,14 +476,18 @@ test("loading car upload middleware does not make a missing persistent mount loo
     }
 });
 
-test("production startup requires every critical external service and persistent storage", () => {
+test("production startup requires external services and selects storage appropriate to the provider", () => {
     assert.deepEqual(getMissingProductionVariables({ NODE_ENV: "development" }), []);
-    assert.deepEqual(getMissingProductionVariables({ NODE_ENV: "production" }), REQUIRED_PRODUCTION_VARIABLES);
+    assert.deepEqual(
+        getMissingProductionVariables({ NODE_ENV: "production" }),
+        REQUIRED_PRODUCTION_VARIABLES.filter(name => name !== "SAARTHI_UPLOAD_DIR")
+    );
 
     const completeEnvironment = Object.fromEntries(REQUIRED_PRODUCTION_VARIABLES.map(name => [name, "configured"]));
     completeEnvironment.JWT_SECRET = "production-test-secret-that-is-over-32-bytes";
     completeEnvironment.RAZORPAY_KEY_ID = "rzp_test_example123";
     completeEnvironment.NODE_ENV = "production";
+    completeEnvironment.IMAGE_STORAGE_PROVIDER = "filesystem";
     completeEnvironment.SAARTHI_UPLOAD_DIR = path.resolve("/var/lib/saarthi/uploads");
     assert.deepEqual(getMissingProductionVariables(completeEnvironment), []);
 
@@ -501,6 +509,15 @@ test("production startup requires every critical external service and persistent
             "JWT_SECRET (must be at least 32 bytes and not a placeholder)"
         ]);
     }
+});
+
+test("production image storage defaults to MongoDB while local development stays on disk", () => {
+    const { getImageStorageProvider, isGridFsStorageEnabled } = require("../services/gridFsStorage");
+    assert.equal(getImageStorageProvider({ NODE_ENV: "production" }), "mongodb");
+    assert.equal(isGridFsStorageEnabled({ NODE_ENV: "production" }), true);
+    assert.equal(getImageStorageProvider({ NODE_ENV: "development" }), "filesystem");
+    assert.equal(isGridFsStorageEnabled({ NODE_ENV: "development" }), false);
+    assert.equal(getImageStorageProvider({ NODE_ENV: "production", IMAGE_STORAGE_PROVIDER: "filesystem" }), "filesystem");
 });
 
 test("upload paths default to the existing backend uploads directory", () => {

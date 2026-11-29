@@ -262,7 +262,7 @@ async function main() {
         body.success === true &&
         body.status === "ok" &&
         body.dependencies?.database === "connected" &&
-        body.dependencies?.uploadStorage === "writable");
+        ["writable", "mongodb"].includes(body.dependencies?.uploadStorage));
     await checkJsonRoute("/api/cars", body =>
         body.success === true &&
         (Array.isArray(body.data) || Array.isArray(body.cars)));

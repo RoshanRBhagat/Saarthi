@@ -28,6 +28,7 @@ const { getCarUploadsDir, getLegacyCarUploadsDir } = require("./services/storage
 const { getHealthStatus } = require("./services/healthStatus");
 const { getMissingProductionVariables, getTrustProxyHops } = require("./services/runtimeConfig");
 const { isUploadStorageWritable } = require("./services/storageHealth");
+const { isGridFsStorageEnabled } = require("./services/gridFsStorage");
 const { getRazorpayTestPublicKey } = require("./services/razorpayMode");
 const { reconcileCarDateReservations } = require("./services/carReservationService");
 const { reconcileDriverDateReservations } = require("./services/driverReservationService");
@@ -101,8 +102,11 @@ function secureCarUploadHeaders(response) {
 }
 
 app.get("/api/health", async (req, res) => {
-    const storageWritable = await isUploadStorageWritable();
-    const health = getHealthStatus(mongoose.connection.readyState, storageWritable);
+    const gridFsEnabled = isGridFsStorageEnabled();
+    const storageReady = gridFsEnabled
+        ? mongoose.connection.readyState === 1
+        : await isUploadStorageWritable();
+    const health = getHealthStatus(mongoose.connection.readyState, storageReady, gridFsEnabled ? "mongodb" : "writable");
     return res.status(health.httpStatus).json(health.body);
 });
 

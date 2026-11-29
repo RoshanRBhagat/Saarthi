@@ -1,6 +1,7 @@
 const fs = require("fs/promises");
 const path = require("path");
 const { getDamageUploadsDir, getLegacyDamageUploadsDir } = require("./storagePaths");
+const { readStoredImageBuffer } = require("./gridFsStorage");
 
 const ANGLES = [
     "front",
@@ -68,6 +69,22 @@ async function readInspectionImages(bookingId, phase, photos) {
 
         if (!photo || typeof photo.path !== "string") {
             throw new Error(`Missing ${phase} photo for angle: ${angle}.`);
+        }
+
+        const gridFsReference = /^gridfs:([a-f\d]{24})$/i.exec(photo.path);
+        if (gridFsReference) {
+            const stored = await readStoredImageBuffer(gridFsReference[1], {
+                kind: "inspection",
+                bookingId: String(bookingId),
+                phase,
+                angle
+            });
+            if (!stored) throw new Error(`Stored MongoDB photo is missing for angle: ${angle}.`);
+            map.set(angle, {
+                mimeType: stored.file.contentType,
+                data: stored.buffer.toString("base64")
+            });
+            continue;
         }
 
         const filename = path.basename(photo.path);
