@@ -6,6 +6,7 @@ require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 const mongoose = require("mongoose");
 const User = require("../models/User");
 const { promoteExistingUser } = require("../services/adminPromotion");
+const { getMongoConnectionOptions } = require("../services/mongoDatabase");
 
 async function main() {
     if (!stdin.isTTY || !stdout.isTTY) {
@@ -30,7 +31,7 @@ async function main() {
             throw new Error("Administrator promotion was not confirmed.");
         }
 
-        await mongoose.connect(process.env.MONGODB_URI);
+        await mongoose.connect(process.env.MONGODB_URI, getMongoConnectionOptions(process.env.MONGODB_URI));
         const result = await promoteExistingUser(User, email);
         if (result.status === "invalid_email") throw new Error("Enter a valid account email address.");
         if (result.status === "not_found") throw new Error("No existing Saarthi account matches that email. Register the account first, then run this command again.");

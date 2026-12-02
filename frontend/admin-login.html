@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101c3a">
+    <title>Admin sign in | Saarthi</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <style>
+        :root { color-scheme: light; --ink: #15213b; --muted: #748099; --blue: #3867f5; --line: #e7ebf3; }
+        * { box-sizing: border-box; }
+        body { min-height: 100vh; margin: 0; background: #f3f5fa; color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+        .admin-login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 42px; }
+        .admin-login-shell { width: min(1120px, 100%); min-height: 650px; display: grid; grid-template-columns: 1.04fr .96fr; overflow: hidden; background: #fff; border: 1px solid #e9edf4; border-radius: 28px; box-shadow: 0 32px 90px #17284c1a; }
+        .admin-login-intro { position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; padding: clamp(34px, 5vw, 64px); color: #fff; background: radial-gradient(ellipse at 85% 15%, #527cff 0, transparent 38%), linear-gradient(145deg, #111d3e 0%, #172b58 55%, #254fb4 100%); }
+        .admin-login-intro::before, .admin-login-intro::after { position: absolute; content: ""; border: 1px solid #ffffff17; border-radius: 50%; pointer-events: none; }
+        .admin-login-intro::before { width: 480px; height: 480px; right: -235px; bottom: -175px; }
+        .admin-login-intro::after { width: 330px; height: 330px; right: -160px; bottom: -100px; }
+        .brand { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 12px; width: fit-content; color: #fff; text-decoration: none; font-size: 1.35rem; font-weight: 800; letter-spacing: -.04em; }
+        .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid #ffffff3d; border-radius: 14px; background: #ffffff18; font-size: 1.2rem; }
+        .intro-copy { position: relative; z-index: 1; max-width: 440px; margin: 56px 0; }
+        .eyebrow { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 22px; color: #b8c9ff; font-size: .76rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+        .eyebrow::before { width: 24px; height: 1px; content: ""; background: #8daaff; }
+        .intro-copy h1 { max-width: 420px; margin: 0; font-size: clamp(2.35rem, 4.2vw, 3.75rem); line-height: 1.04; letter-spacing: -.065em; }
+        .intro-copy p { max-width: 390px; margin: 22px 0 0; color: #c4cee4; font-size: 1rem; line-height: 1.75; }
+        .intro-foot { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; color: #c3cce0; font-size: .84rem; }
+        .secure-dot { width: 8px; height: 8px; border-radius: 50%; background: #61dda7; box-shadow: 0 0 0 5px #61dda71a; }
+        .admin-login-form-side { display: flex; flex-direction: column; justify-content: center; padding: clamp(32px, 5vw, 76px); }
+        .form-heading { margin-bottom: 34px; }
+        .form-heading .small-label { margin: 0 0 12px; color: var(--blue); font-size: .76rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+        .form-heading h2 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.25rem); letter-spacing: -.055em; }
+        .form-heading p { margin: 12px 0 0; color: var(--muted); line-height: 1.6; }
+        .field { margin: 21px 0; }
+        .field label { display: block; margin: 0 0 8px; color: #36425b; font-size: .87rem; font-weight: 700; }
+        .field input { display: block; width: 100%; min-height: 54px; padding: 0 15px; border: 1px solid #dce2ec; border-radius: 11px; outline: none; background: #fff; color: var(--ink); font: inherit; transition: border-color .18s, box-shadow .18s; }
+        .field input::placeholder { color: #a7afbf; }
+        .field input:focus { border-color: #6286ff; box-shadow: 0 0 0 4px #3867f51a; }
+        .password-wrap { position: relative; }
+        .password-wrap input { padding-right: 76px; }
+        .password-toggle { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); padding: 8px; border: 0; background: transparent; color: #64718a; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+        .submit-button { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 28px; border: 0; border-radius: 11px; background: linear-gradient(100deg, #3867f5, #2855df); box-shadow: 0 10px 22px #3867f538; color: #fff; font: inherit; font-weight: 750; cursor: pointer; transition: transform .18s, box-shadow .18s; }
+        .submit-button:hover { transform: translateY(-1px); box-shadow: 0 14px 26px #3867f544; }
+        .submit-button:disabled { opacity: .68; cursor: wait; transform: none; }
+        #adminLoginMessage { min-height: 23px; margin: 14px 0 0; font-size: .88rem; line-height: 1.5; }
+        #adminLoginMessage[data-state="error"] { color: #b42318; }
+        #adminLoginMessage[data-state="success"] { color: #067647; }
+        .form-bottom { display: flex; justify-content: space-between; gap: 12px; margin-top: 35px; padding-top: 21px; border-top: 1px solid var(--line); color: #8993a6; font-size: .82rem; }
+        .form-bottom a { color: #52627f; font-weight: 700; text-decoration: none; }
+        .form-bottom a:hover { color: var(--blue); }
+        @media (max-width: 760px) { .admin-login-wrap { padding: 18px; } .admin-login-shell { min-height: unset; grid-template-columns: 1fr; border-radius: 21px; } .admin-login-intro { min-height: 300px; padding: 27px; } .intro-copy { margin: 40px 0 20px; } .intro-copy h1 { font-size: 2.35rem; } .intro-copy p { margin-top: 12px; font-size: .92rem; } .intro-foot { font-size: .78rem; } .admin-login-form-side { padding: 30px 26px; } .form-heading { margin-bottom: 25px; } }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+    </style>
+</head>
+<body>
+    <main class="admin-login-wrap">
+        <div class="admin-login-shell">
+            <section class="admin-login-intro" aria-label="Saarthi administration">
+                <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">S</span><span>Saarthi</span></a>
+                <div class="intro-copy"><p class="eyebrow">Administration portal</p><h1>Run every journey with confidence.</h1><p>A dedicated space for Saarthi administrators to oversee the platform and its operations.</p></div>
+                <div class="intro-foot"><span class="secure-dot" aria-hidden="true"></span>Protected access for authorized administrators</div>
+            </section>
+            <section class="admin-login-form-side" aria-labelledby="adminLoginTitle">
+                <header class="form-heading"><p class="small-label">Welcome back</p><h2 id="adminLoginTitle">Sign in to Saarthi</h2><p>Enter your administrator account details to continue.</p></header>
+                <form id="adminLoginForm">
+                    <div class="field"><label for="adminEmail">Email address</label><input id="adminEmail" name="email" type="email" autocomplete="username" placeholder="admin@example.com" required></div>
+                    <div class="field"><label for="adminPassword">Password</label><div class="password-wrap"><input id="adminPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button class="password-toggle" id="toggleAdminPassword" type="button" aria-controls="adminPassword" aria-pressed="false">Show</button></div></div>
+                    <button id="adminLoginButton" class="submit-button" type="submit"><span>Sign in securely</span><span aria-hidden="true">→</span></button>
+                </form>
+                <p id="adminLoginMessage" role="status" aria-live="polite"></p>
+                <div class="form-bottom"><span>Administrator access only</span><a href="index.html">Back to Saarthi</a></div>
+            </section>
+        </div>
+    </main>
+    <script src="js/pages/admin-login.js"></script>
+</body>
+</html>

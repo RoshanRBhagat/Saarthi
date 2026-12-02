@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 require("dotenv").config();
 
 const Car = require("../models/Car");
+const { getMongoConnectionOptions } = require("../services/mongoDatabase");
 
 const car = {
     carId: "CAR001",
@@ -59,7 +60,8 @@ async function addCar() {
     try {
 
         await mongoose.connect(
-            process.env.MONGODB_URI
+            process.env.MONGODB_URI,
+            getMongoConnectionOptions(process.env.MONGODB_URI)
         );
 
         console.log(

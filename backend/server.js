@@ -30,6 +30,7 @@ const { getMissingProductionVariables, getTrustProxyHops } = require("./services
 const { isUploadStorageWritable } = require("./services/storageHealth");
 const { isGridFsStorageEnabled } = require("./services/gridFsStorage");
 const { getRazorpayTestPublicKey } = require("./services/razorpayMode");
+const { getMongoConnectionOptions } = require("./services/mongoDatabase");
 const { reconcileCarDateReservations } = require("./services/carReservationService");
 const { reconcileDriverDateReservations } = require("./services/driverReservationService");
 
@@ -385,7 +386,7 @@ async function initializeApp() {
             throw new Error(`Missing required production configuration: ${missingProductionVariables.join(", ")}`);
         }
 
-        await mongoose.connect(MONGODB_URI);
+        await mongoose.connect(MONGODB_URI, getMongoConnectionOptions(MONGODB_URI));
         await CarReservation.init();
         await DriverReservation.init();
         await RazorpayWebhookEvent.init();

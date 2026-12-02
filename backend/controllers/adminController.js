@@ -2,14 +2,18 @@ const User = require("../models/User");
 const Car = require("../models/Car");
 const Booking = require("../models/Booking");
 const Driver = require("../models/Driver");
+const AdminActivity = require("../models/AdminActivity");
+const mongoose = require("mongoose");
 
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
 const BOOKING_FIELDS = "bookingId carId userId customerName customerEmail customerPhone pickupDate returnDate totalDays dailyPrice subtotalAmount discountAmount couponCode totalAmount status paymentStatus paymentId paymentOrderId paidAt refundStatus refundReason refundRequestedAt refundedAmountPaise pickupStatus returnStatus driverRequired driverId createdAt updatedAt";
 
 function getPage(query) {
-    const page = Math.max(1, Math.floor(Number(query.page) || 1));
-    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(Number(query.limit) || DEFAULT_PAGE_SIZE)));
+    const requestedPage = Number(query.page);
+    const requestedLimit = Number(query.limit);
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 1_000_000) : 1;
+    const limit = Number.isSafeInteger(requestedLimit) && requestedLimit > 0 ? Math.min(MAX_PAGE_SIZE, requestedLimit) : DEFAULT_PAGE_SIZE;
     return { page, limit, skip: (page - 1) * limit };
 }
 
@@ -86,11 +90,28 @@ async function getOverview(req, res) {
                 }
             ])
         ]);
+        const trendStart = new Date();
+        // The dashboard renders seven daily buckets, including today.
+        trendStart.setUTCDate(trendStart.getUTCDate() - 6);
+        trendStart.setUTCHours(0, 0, 0, 0);
+        const [bookingTrend, revenueTrend] = await Promise.all([
+            Booking.aggregate([
+                { $match: { createdAt: { $gte: trendStart } } },
+                { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, count: { $sum: 1 } } },
+                { $sort: { _id: 1 } }
+            ]),
+            Booking.aggregate([
+                { $match: { paidAt: { $gte: trendStart }, paymentStatus: { $in: ["paid", "partially_refunded", "refunded"] } } },
+                { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$paidAt" } }, amount: { $sum: { $subtract: ["$totalAmount", { $divide: [{ $ifNull: ["$refundedAmountPaise", 0] }, 100] }] } } } },
+                { $sort: { _id: 1 } }
+            ])
+        ]);
         const statusMap = rows => Object.fromEntries(rows.map(row => [row._id || "unknown", row.count]));
         return res.json({ success: true, data: {
             totals: { users, cars, bookings, drivers, revenue: payments.reduce((sum, row) => sum + row.revenue, 0), monthRevenue: monthRevenue[0]?.amount || 0 },
             paymentStatuses: statusMap(payments), carStatuses: statusMap(carStatuses), bookingStatuses: statusMap(bookingStatuses),
-            recentBookings, recentUsers
+            recentBookings, recentUsers,
+            trends: { bookings: bookingTrend, revenue: revenueTrend }
         } });
     } catch (error) { return respondError(res, error, "Unable to load admin overview."); }
 }
@@ -102,6 +123,7 @@ async function listCars(req, res) {
         if (respondDateError(res, dateResult)) return;
         const filter = { ...dateResult.filter };
         if (["available", "unavailable", "archived"].includes(req.query.status)) filter.status = req.query.status;
+        if (["hatchback", "sedan", "suv", "muv", "luxury", "ev"].includes(req.query.category)) filter.category = req.query.category;
         if (req.query.q) {
             const q = String(req.query.q).trim().slice(0, 80);
             filter.$or = ["carId", "make", "model", "city", "state"].map(field => ({ [field]: { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } }));
@@ -168,10 +190,11 @@ async function listCustomers(req, res) {
 
 async function updateCustomerStatus(req, res) {
     try {
+        if (!mongoose.isValidObjectId(req.params.userId)) return res.status(400).json({ success: false, message: "A valid account ID is required." });
         const { status } = req.body || {};
         if (!(["active", "blocked"].includes(status))) return res.status(400).json({ success: false, message: "Status must be active or blocked." });
         const user = await User.findOneAndUpdate({ _id: req.params.userId, role: { $ne: "admin" } }, { $set: { status } }, { new: true, runValidators: true }).select("name email phone role status createdAt");
-        if (!user) return res.status(404).json({ success: false, message: "Customer account not found." });
+        if (!user) return res.status(404).json({ success: false, message: "Account not found." });
         return res.json({ success: true, data: user });
     } catch (error) { return respondError(res, error, "Unable to update customer status."); }
 }
@@ -217,4 +240,35 @@ async function listPayments(req, res) {
     } catch (error) { return respondError(res, error, "Unable to load payment records."); }
 }
 
-module.exports = { getOverview, listCars, updateCar, listCustomers, updateCustomerStatus, listBookings, listPayments, dateFilter };
+async function listAvailability(req, res) {
+    try {
+        const { from, to } = req.query;
+        const range = dateFilter({ from, to }, "pickupDate");
+        if (respondDateError(res, range)) return;
+        if (!from || !to) return res.status(400).json({ success: false, message: "Choose a start and end date for availability." });
+        const rangeDays = (range.filter.pickupDate.$lt - range.filter.pickupDate.$gte) / 86_400_000 - 1;
+        if (rangeDays > 366) return res.status(400).json({ success: false, message: "Availability ranges cannot exceed 366 days." });
+        const bookings = await Booking.find({
+            status: "confirmed",
+            pickupDate: { $lt: range.filter.pickupDate.$lt },
+            returnDate: { $gte: range.filter.pickupDate.$gte }
+        }).select("bookingId carId customerName pickupDate returnDate status pickupStatus returnStatus").sort({ pickupDate: 1 }).lean();
+        const carIds = [...new Set(bookings.map(row => row.carId))];
+        const cars = carIds.length ? await Car.find({ carId: { $in: carIds } }).select("carId make model city status").lean() : [];
+        const carMap = new Map(cars.map(car => [car.carId, car]));
+        return res.json({ success: true, data: bookings.map(row => ({ ...row, car: carMap.get(row.carId) || null })) });
+    } catch (error) { return respondError(res, error, "Unable to load vehicle availability."); }
+}
+
+async function listActivity(req, res) {
+    try {
+        const { page, limit, skip } = getPage(req.query);
+        const [data, total] = await Promise.all([
+            AdminActivity.find().populate("adminId", "name email").sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+            AdminActivity.countDocuments()
+        ]);
+        return res.json({ success: true, data, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+    } catch (error) { return respondError(res, error, "Unable to load the admin activity log."); }
+}
+
+module.exports = { getOverview, listCars, updateCar, listCustomers, updateCustomerStatus, listBookings, listPayments, listAvailability, listActivity, dateFilter };

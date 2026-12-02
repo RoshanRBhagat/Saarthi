@@ -12,6 +12,7 @@ const {
 
 const { authenticateUser, requireAdmin } = require("../middleware/authMiddleware");
 const { listRefundRequests, reviewRefundRequest, refreshRefundStatus } = require("../controllers/refundController");
+const auditAdminActivity = require("../middleware/adminActivityAudit");
 
 
 const router =
@@ -20,8 +21,8 @@ const router =
 router.post("/webhook", handleRazorpayWebhook);
 
 router.get("/refunds/pending", authenticateUser, requireAdmin, listRefundRequests);
-router.patch("/refunds/:bookingId/review", authenticateUser, requireAdmin, reviewRefundRequest);
-router.post("/refunds/:bookingId/refresh", authenticateUser, requireAdmin, refreshRefundStatus);
+router.patch("/refunds/:bookingId/review", authenticateUser, requireAdmin, auditAdminActivity, reviewRefundRequest);
+router.post("/refunds/:bookingId/refresh", authenticateUser, requireAdmin, auditAdminActivity, refreshRefundStatus);
 
 
 /* =========================================================
