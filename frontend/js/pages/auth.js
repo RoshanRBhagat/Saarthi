@@ -128,6 +128,7 @@ function redirectAfterAuth() {
     try {
         const user = JSON.parse(localStorage.getItem("saarthiUser") || "{}");
         if (user.role === "driver") { window.location.href = "driver.html"; return; }
+        if (user.role === "host") { window.location.href = "host-dashboard.html"; return; }
         if (user.role === "admin") { window.location.href = "admin.html"; return; }
     } catch (_) {}
 

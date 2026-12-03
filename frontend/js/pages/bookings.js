@@ -1542,12 +1542,6 @@ async function startPayment(
                     paymentResponse
                 ) {
 
-                    console.log(
-                        "Razorpay payment response:",
-                        paymentResponse
-                    );
-
-
                     try {
 
                         button.disabled =
@@ -1716,15 +1710,7 @@ async function startPayment(
 
         razorpay.on(
             "payment.failed",
-            function (
-                response
-            ) {
-
-                console.error(
-                    "Razorpay payment failed:",
-                    response
-                );
-
+            function () {
 
                 alert(
                     "Payment failed. Please try again."
