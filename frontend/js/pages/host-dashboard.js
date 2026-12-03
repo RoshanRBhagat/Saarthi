@@ -20,6 +20,13 @@ const hostPortalName =
 const hostProfileName = document.getElementById("hostProfileName");
 const hostProfileEmail = document.getElementById("hostProfileEmail");
 const hostProfilePhone = document.getElementById("hostProfilePhone");
+const hostProfileForm = document.getElementById("hostProfileForm");
+const hostProfileStatus = document.getElementById("hostProfileStatus");
+const hostBankHolder = document.getElementById("hostBankHolder");
+const hostBankName = document.getElementById("hostBankName");
+const hostBankAccount = document.getElementById("hostBankAccount");
+const hostBankIfsc = document.getElementById("hostBankIfsc");
+const hostBankSavedHint = document.getElementById("hostBankSavedHint");
 
 const hostLogout =
     document.getElementById("hostLogout");
@@ -184,9 +191,9 @@ if (!token) {
         } else {
 
             if (hostPortalName) hostPortalName.textContent = user.name || user.email || "Host account";
-            if (hostProfileName) hostProfileName.textContent = user.name || "Not provided";
-            if (hostProfileEmail) hostProfileEmail.textContent = user.email || "Not provided";
-            if (hostProfilePhone) hostProfilePhone.textContent = user.phone || "Not provided";
+            if (hostProfileName) hostProfileName.value = user.name || "";
+            if (hostProfileEmail) hostProfileEmail.value = user.email || "";
+            if (hostProfilePhone) hostProfilePhone.value = user.phone || "";
 
             if (
                 user.name
@@ -200,6 +207,7 @@ if (!token) {
             }
 
 
+            loadHostProfile();
             loadDashboard();
 
         }
@@ -229,6 +237,86 @@ if (!token) {
     }
 
 }
+
+async function loadHostProfile() {
+    try {
+        const response = await fetch("/api/hosts/profile", {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || "Unable to load host profile.");
+        renderHostProfile(result.data);
+    } catch (error) {
+        if (hostProfileStatus) {
+            hostProfileStatus.textContent = error.message || "Unable to load host profile.";
+            hostProfileStatus.className = "host-profile-status error";
+        }
+    }
+}
+
+function renderHostProfile(profile) {
+    if (!profile) return;
+    if (hostProfileName) hostProfileName.value = profile.name || "";
+    if (hostProfileEmail) hostProfileEmail.value = profile.email || "";
+    if (hostProfilePhone) hostProfilePhone.value = profile.phone || "";
+    const bank = profile.bankDetails || {};
+    if (hostBankHolder) hostBankHolder.value = bank.holderName || "";
+    if (hostBankName) hostBankName.value = bank.bankName || "";
+    if (hostBankIfsc) hostBankIfsc.value = bank.ifsc || "";
+    if (hostBankAccount) {
+        hostBankAccount.value = "";
+        hostBankAccount.placeholder = bank.configured ? "Leave blank to keep the saved account" : "Enter account number";
+    }
+    if (hostBankSavedHint) {
+        hostBankSavedHint.hidden = !bank.configured;
+        hostBankSavedHint.textContent = bank.configured ? `Saved account ending in ${bank.accountLast4}. Leave the account number blank to keep it.` : "No payout bank account saved yet.";
+    }
+}
+
+hostProfileForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const submitButton = hostProfileForm.querySelector('[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+    if (hostProfileStatus) {
+        hostProfileStatus.textContent = "Saving your profile…";
+        hostProfileStatus.className = "host-profile-status";
+    }
+    try {
+        const response = await fetch("/api/hosts/profile", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+                name: hostProfileName.value,
+                phone: hostProfilePhone.value,
+                bankDetails: {
+                    holderName: hostBankHolder.value,
+                    bankName: hostBankName.value,
+                    accountNumber: hostBankAccount.value,
+                    ifsc: hostBankIfsc.value
+                }
+            })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || "Unable to save host profile.");
+        renderHostProfile(result.data);
+        const stored = JSON.parse(localStorage.getItem("saarthiUser") || "{}");
+        const updatedUser = { ...stored, name: result.data.name, email: result.data.email, phone: result.data.phone };
+        localStorage.setItem("saarthiUser", JSON.stringify(updatedUser));
+        if (hostPortalName) hostPortalName.textContent = updatedUser.name || updatedUser.email || "Host account";
+        if (welcomeMessage) welcomeMessage.textContent = `Welcome back, ${updatedUser.name}. Manage your vehicles and bookings from here.`;
+        if (hostProfileStatus) {
+            hostProfileStatus.textContent = result.message || "Profile saved.";
+            hostProfileStatus.className = "host-profile-status success";
+        }
+    } catch (error) {
+        if (hostProfileStatus) {
+            hostProfileStatus.textContent = error.message || "Unable to save host profile.";
+            hostProfileStatus.className = "host-profile-status error";
+        }
+    } finally {
+        if (submitButton) submitButton.disabled = false;
+    }
+});
 
 
 /* =========================================================

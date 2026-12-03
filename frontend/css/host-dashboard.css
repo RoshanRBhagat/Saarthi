@@ -1756,11 +1756,28 @@ body.host-portal {
 .host-portal .section-eyebrow { color: #8290a6; }
 .host-portal .host-vehicle-card,.host-portal .host-booking-card { border-radius: 14px; box-shadow: 0 5px 16px #1a2b4609; }
 
-.host-profile-intro { margin: -8px 0 20px; color: #718099; font-size: .9rem; }
-.host-profile-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; margin: 0; }
-.host-profile-grid > div { min-width: 0; padding: 15px 16px; border: 1px solid #e8edf5; border-radius: 12px; background: #fbfcfe; }
-.host-profile-grid dt { margin-bottom: 7px; color: #8290a6; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-.host-profile-grid dd { overflow-wrap: anywhere; margin: 0; color: #263650; font-size: .92rem; font-weight: 700; }
+.host-profile-intro { margin: -8px 0 18px; color: #718099; font-size: .9rem; }
+.host-profile-status { min-height: 22px; margin: 0 0 12px; color: #718099; font-size: .86rem; }
+.host-profile-status.error { color: #bd3442; }
+.host-profile-status.success { color: #16744e; }
+.host-profile-form { display: grid; gap: 24px; }
+.host-profile-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; }
+.host-profile-form-grid label { display: grid; align-content: start; gap: 7px; color: #53627a; font-size: .76rem; font-weight: 800; letter-spacing: .045em; text-transform: uppercase; }
+.host-profile-form-grid input { width: 100%; min-height: 45px; padding: 10px 12px; border: 1px solid #dfe5ef; border-radius: 10px; outline: none; background: #fff; color: #253550; font: inherit; font-size: .9rem; font-weight: 500; letter-spacing: normal; text-transform: none; }
+.host-profile-form-grid input:focus { border-color: #5b80ed; box-shadow: 0 0 0 3px #3568f01a; }
+.host-profile-form-grid input[readonly] { background: #f5f7fb; color: #65738a; }
+.host-profile-note { align-self: end; margin: 0 0 3px; color: #8994a7; font-size: .77rem; line-height: 1.45; }
+.host-bank-details { padding: 20px; border: 1px solid #e7ebf3; border-radius: 14px; background: #fbfcfe; }
+.host-bank-heading { display: flex; align-items: flex-start; gap: 13px; margin-bottom: 18px; }
+.host-bank-icon { display: grid; flex: 0 0 40px; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #eaf0ff; color: #2f63ee; }
+.host-bank-heading h3 { margin: 1px 0 5px; color: #253550; font-size: 1rem; }
+.host-bank-heading p { margin: 0; color: #78859a; font-size: .8rem; line-height: 1.5; }
+.host-bank-saved-hint { margin: 0 0 15px; color: #16744e; font-size: .82rem; font-weight: 700; }
+.host-profile-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.host-profile-actions > span { color: #8994a7; font-size: .76rem; line-height: 1.45; }
+.host-profile-save { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 43px; padding: 0 16px; border: 0; border-radius: 10px; background: #2f63ee; color: white; font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
+.host-profile-save:hover { background: #234fca; }
+.host-profile-save:disabled { opacity: .6; cursor: wait; }
 
 @media (max-width: 1150px) {
     .host-portal .dashboard-stats { grid-template-columns: repeat(3,minmax(0,1fr)); }
@@ -1793,7 +1810,10 @@ body.host-portal {
 }
 
 @media (max-width: 600px) {
-    .host-profile-grid { grid-template-columns: 1fr; }
+    .host-profile-form-grid { grid-template-columns: 1fr; }
+    .host-bank-details { padding: 16px 13px; }
+    .host-profile-actions { align-items: stretch; flex-direction: column; }
+    .host-profile-save { justify-content: center; }
 }
 
 /* Add-vehicle form inside the same host portal shell. */

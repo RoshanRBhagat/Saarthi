@@ -1,5 +1,12 @@
 const mongoose = require("mongoose");
 
+const payoutBankDetailsSchema = new mongoose.Schema({
+    holderName: { type: String, trim: true, maxlength: 100 },
+    bankName: { type: String, trim: true, maxlength: 100 },
+    accountNumberEncrypted: { type: String, select: false },
+    ifsc: { type: String, trim: true, uppercase: true, maxlength: 11 }
+}, { _id: false });
+
 
 /* =========================================================
    USER SCHEMA
@@ -115,6 +122,11 @@ const userSchema =
 
                 default: "active"
 
+            },
+
+            payoutBankDetails: {
+                type: payoutBankDetailsSchema,
+                default: undefined
             }
 
         },

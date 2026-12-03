@@ -582,13 +582,27 @@
                         <h2 id="hostProfileTitle">Host profile</h2>
                     </div>
                 </div>
-                <p class="host-profile-intro">Your Saarthi account details used for your host workspace.</p>
-                <dl class="host-profile-grid">
-                    <div><dt>Full name</dt><dd id="hostProfileName">—</dd></div>
-                    <div><dt>Email address</dt><dd id="hostProfileEmail">—</dd></div>
-                    <div><dt>Phone number</dt><dd id="hostProfilePhone">—</dd></div>
-                    <div><dt>Account type</dt><dd>Host</dd></div>
-                </dl>
+                <p class="host-profile-intro">Update your contact details and the bank account where host payouts should be sent.</p>
+                <p id="hostProfileStatus" class="host-profile-status" role="status" aria-live="polite"></p>
+                <form id="hostProfileForm" class="host-profile-form">
+                    <div class="host-profile-form-grid">
+                        <label>Full name<input id="hostProfileName" name="name" type="text" minlength="2" maxlength="80" autocomplete="name" required></label>
+                        <label>Phone number<input id="hostProfilePhone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="tel-national" required></label>
+                        <label>Email address<input id="hostProfileEmail" name="email" type="email" autocomplete="email" readonly aria-describedby="hostProfileEmailHelp"></label>
+                        <p id="hostProfileEmailHelp" class="host-profile-note">Email changes are unavailable until email verification is supported.</p>
+                    </div>
+                    <div class="host-bank-details">
+                        <div class="host-bank-heading"><span class="host-bank-icon"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span><div><h3>Payout bank details</h3><p>Only hosts can access these details. The account number is encrypted in storage and shown here only as its last four digits.</p></div></div>
+                        <p id="hostBankSavedHint" class="host-bank-saved-hint" hidden></p>
+                        <div class="host-profile-form-grid">
+                            <label>Account holder name<input id="hostBankHolder" name="bankHolder" type="text" maxlength="100" autocomplete="name"></label>
+                            <label>Bank name<input id="hostBankName" name="bankName" type="text" maxlength="100" autocomplete="organization"></label>
+                            <label>Account number<input id="hostBankAccount" name="accountNumber" type="password" inputmode="numeric" autocomplete="off" minlength="9" maxlength="18" placeholder="Enter account number"></label>
+                            <label>IFSC code<input id="hostBankIfsc" name="ifsc" type="text" maxlength="11" autocapitalize="characters" placeholder="e.g. HDFC0001234"></label>
+                        </div>
+                    </div>
+                    <div class="host-profile-actions"><span>Bank details are for recording payout instructions; Saarthi does not initiate transfers yet.</span><button class="host-profile-save" type="submit"><i class="fa-solid fa-check" aria-hidden="true"></i> Save profile</button></div>
+                </form>
             </section>
 
 
