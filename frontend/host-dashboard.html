@@ -62,72 +62,38 @@
 </head>
 
 
-<body>
+<body class="host-portal">
 
 
     <!-- =====================================================
          NAVIGATION
     ====================================================== -->
 
-    <nav class="navbar">
-
-        <div class="nav-container">
-
-
-            <a
-                href="index.html"
-                class="logo"
-            >
-
-                <i class="fa-solid fa-car-side"></i>
-
-                <span>
-                    Saarthi
-                </span>
-
-            </a>
-
-
-            <div class="nav-links">
-
-                <a href="index.html">
-                    Home
-                </a>
-
-
-                <a href="cars.html">
-                    Browse Cars
-                </a>
-
-
-                <a href="ai-trip-planner.html">
-                    AI Trip Planner
-                </a>
-
-
-                <a href="host.html">
-                    Add Vehicle
-                </a>
-
-
-                <a
-                    href="host-dashboard.html"
-                    class="btn-primary"
-                >
-                    Dashboard
-                </a>
-
-            </div>
-
+    <header class="host-portal-topbar">
+        <a class="host-portal-brand" href="index.html" aria-label="Saarthi home"><span class="host-brand-mark">S</span><span>Saarthi <small>HOST PORTAL</small></span></a>
+        <div class="host-topbar-actions">
+            <a class="host-market-link" href="index.html"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> View marketplace</a>
+            <div class="host-user-chip"><span class="host-user-avatar" aria-hidden="true"><i class="fa-solid fa-user"></i></span><span id="hostPortalName">Host account</span></div>
+            <button id="hostLogout" class="host-logout" type="button"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Sign out</span></button>
         </div>
-
-    </nav>
+    </header>
 
 
 
     <!-- =====================================================
          MAIN DASHBOARD
     ====================================================== -->
+
+    <div class="host-portal-layout">
+        <aside class="host-sidebar" aria-label="Host portal navigation">
+            <p class="host-sidebar-label">Workspace</p>
+            <a class="host-side-link active" href="#hostOverview"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> Overview</a>
+            <a class="host-side-link" href="#hostVehicles"><i class="fa-solid fa-car-side" aria-hidden="true"></i> My vehicles</a>
+            <a class="host-side-link" href="#hostBookings"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> Bookings</a>
+            <a class="host-side-link" href="host.html"><i class="fa-solid fa-circle-plus" aria-hidden="true"></i> Add a vehicle</a>
+            <a class="host-side-link" href="#hostProfile"><i class="fa-solid fa-user" aria-hidden="true"></i> Profile</a>
+            <div class="host-sidebar-help"><span class="host-help-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span><strong>Your hosting workspace</strong><p>Manage your listings, bookings, handovers, and driver assignments here.</p></div>
+        </aside>
 
     <main class="dashboard-page">
 
@@ -136,7 +102,7 @@
              DASHBOARD HEADER
         ================================================== -->
 
-        <section class="dashboard-header">
+        <section class="dashboard-header" id="hostOverview">
 
             <div>
 
@@ -151,9 +117,7 @@
                 </span>
 
 
-                <h1>
-                    Host Dashboard
-                </h1>
+                <h1>Host workspace</h1>
 
 
                 <p id="welcomeMessage">
@@ -163,16 +127,13 @@
             </div>
 
 
-            <a
-                href="host.html"
-                class="add-vehicle-btn"
-            >
+            <a href="host.html" class="add-vehicle-btn">
 
                 <i
                     class="fa-solid fa-plus"
                 ></i>
 
-                Add Vehicle
+                Add a vehicle
 
             </a>
 
@@ -226,7 +187,7 @@
                  STATS
             ================================================== -->
 
-            <div class="dashboard-stats">
+            <div class="dashboard-stats" aria-label="Host account overview">
 
 
                 <!-- My Vehicles -->
@@ -371,7 +332,7 @@
                  MY VEHICLES
             ================================================== -->
 
-            <section class="dashboard-section">
+            <section class="dashboard-section" id="hostVehicles">
 
 
                 <div class="section-header">
@@ -443,7 +404,7 @@
                  INCOMING BOOKINGS
             ================================================== -->
 
-            <section class="dashboard-section">
+            <section class="dashboard-section" id="hostBookings">
 
 
                 <div class="section-header booking-section-heading">
@@ -614,11 +575,28 @@
 
             </section>
 
+            <section class="dashboard-section host-profile-section" id="hostProfile" aria-labelledby="hostProfileTitle">
+                <div class="section-header">
+                    <div>
+                        <span class="section-eyebrow">ACCOUNT</span>
+                        <h2 id="hostProfileTitle">Host profile</h2>
+                    </div>
+                </div>
+                <p class="host-profile-intro">Your Saarthi account details used for your host workspace.</p>
+                <dl class="host-profile-grid">
+                    <div><dt>Full name</dt><dd id="hostProfileName">—</dd></div>
+                    <div><dt>Email address</dt><dd id="hostProfileEmail">—</dd></div>
+                    <div><dt>Phone number</dt><dd id="hostProfilePhone">—</dd></div>
+                    <div><dt>Account type</dt><dd>Host</dd></div>
+                </dl>
+            </section>
+
 
         </section>
 
 
     </main>
+    </div>
 
 
     <script src="js/pages/host-dashboard.js"></script>

@@ -14,6 +14,40 @@ const dashboardContent =
 const welcomeMessage =
     document.getElementById("welcomeMessage");
 
+const hostPortalName =
+    document.getElementById("hostPortalName");
+
+const hostProfileName = document.getElementById("hostProfileName");
+const hostProfileEmail = document.getElementById("hostProfileEmail");
+const hostProfilePhone = document.getElementById("hostProfilePhone");
+
+const hostLogout =
+    document.getElementById("hostLogout");
+
+hostLogout?.addEventListener("click", () => {
+    localStorage.removeItem("saarthiToken");
+    localStorage.removeItem("saarthiUser");
+    window.location.replace("host-login.html");
+});
+
+const dashboardSectionLinks = [...document.querySelectorAll(".host-side-link[href^='#']")];
+
+function syncDashboardSectionLink() {
+    const currentHash = window.location.hash || "#hostOverview";
+    dashboardSectionLinks.forEach(link => {
+        const isCurrent = link.getAttribute("href") === currentHash;
+        link.classList.toggle("active", isCurrent);
+        if (isCurrent) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+    });
+}
+
+dashboardSectionLinks.forEach(link => link.addEventListener("click", () => {
+    window.setTimeout(syncDashboardSectionLink, 0);
+}));
+window.addEventListener("hashchange", syncDashboardSectionLink);
+syncDashboardSectionLink();
+
 
 /* =========================================================
    STATS
@@ -149,12 +183,19 @@ if (!token) {
 
         } else {
 
+            if (hostPortalName) hostPortalName.textContent = user.name || user.email || "Host account";
+            if (hostProfileName) hostProfileName.textContent = user.name || "Not provided";
+            if (hostProfileEmail) hostProfileEmail.textContent = user.email || "Not provided";
+            if (hostProfilePhone) hostProfilePhone.textContent = user.phone || "Not provided";
+
             if (
                 user.name
             ) {
 
                 welcomeMessage.textContent =
                     `Welcome back, ${user.name}. Manage your vehicles and bookings from here.`;
+
+                if (hostPortalName) hostPortalName.textContent = user.name;
 
             }
 
@@ -1136,6 +1177,22 @@ function renderVehicle(
         </div>
 
     `;
+
+    const vehicleImage = card.querySelector(".host-vehicle-image img");
+    if (vehicleImage) {
+        vehicleImage.addEventListener("error", () => {
+            const placeholder = document.createElement("div");
+            placeholder.className = "host-vehicle-placeholder";
+            placeholder.setAttribute("role", "img");
+            placeholder.setAttribute("aria-label", "Vehicle photo is currently unavailable");
+
+            const placeholderIcon = document.createElement("i");
+            placeholderIcon.className = "fa-solid fa-car-side";
+            placeholderIcon.setAttribute("aria-hidden", "true");
+            placeholder.appendChild(placeholderIcon);
+            vehicleImage.closest(".host-vehicle-image").replaceChildren(placeholder);
+        }, { once: true });
+    }
 
 
     /* =====================================================
@@ -2446,23 +2503,62 @@ function renderBooking(
     const driverSelect = card.querySelector(".driver-select");
     if (driverSelect) {
         fetch("/api/drivers/active", { headers: { Authorization: `Bearer ${localStorage.getItem("saarthiToken")}` } })
-            .then(response => response.json())
-            .then(result => { driverSelect.innerHTML = `<option value="">Choose driver</option>${(result.data || []).map(d => `<option value="${escapeHTML(d._id)}" ${String(d._id) === String(booking.driverId) ? "selected" : ""}>${escapeHTML(d.userId?.name || "Driver")} · ${escapeHTML(d.userId?.phone || "")} · ${escapeHTML(d.city)}</option>`).join("")}`; })
-            .catch(() => { driverSelect.innerHTML = `<option value="">Could not load drivers</option>`; });
-        card.querySelector(".assign-driver-btn").addEventListener("click", async () => {
+            .then(async response => {
+                const result = await response.json();
+                if (response.status === 401 || response.status === 403) {
+                    handleAuthFailure();
+                    throw new Error("Your host session has expired. Please sign in again.");
+                }
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || "Could not load approved drivers.");
+                }
+                const drivers = Array.isArray(result.data) ? result.data : [];
+                driverSelect.innerHTML = `<option value="">${drivers.length ? "Choose driver" : "No approved drivers available"}</option>${drivers.map(d => `<option value="${escapeHTML(d._id)}" ${String(d._id) === String(booking.driverId) ? "selected" : ""}>${escapeHTML(d.userId?.name || "Driver")} · ${escapeHTML(d.userId?.phone || "")} · ${escapeHTML(d.city)}</option>`).join("")}`;
+                driverSelect.disabled = drivers.length === 0;
+            })
+            .catch(error => {
+                driverSelect.innerHTML = `<option value="">${escapeHTML(error.message || "Could not load drivers")}</option>`;
+                driverSelect.disabled = true;
+            });
+        const assignDriverButton = card.querySelector(".assign-driver-btn");
+        assignDriverButton.addEventListener("click", async () => {
             if (!driverSelect.value) return alert("Choose an approved driver first.");
-            const response = await fetch(`/api/drivers/booking/${encodeURIComponent(booking.bookingId)}/assign`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("saarthiToken")}` }, body: JSON.stringify({ driverId: driverSelect.value }) });
-            const result = await response.json();
-            if (!response.ok || !result.success) return alert(result.message || "Could not assign driver.");
-            window.location.reload();
+            assignDriverButton.disabled = true;
+            assignDriverButton.textContent = "Assigning…";
+            try {
+                const response = await fetch(`/api/drivers/booking/${encodeURIComponent(booking.bookingId)}/assign`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("saarthiToken")}` }, body: JSON.stringify({ driverId: driverSelect.value }) });
+                const result = await response.json();
+                if (response.status === 401 || response.status === 403) {
+                    handleAuthFailure();
+                    return;
+                }
+                if (!response.ok || !result.success) throw new Error(result.message || "Could not assign driver.");
+                window.location.reload();
+            } catch (error) {
+                alert(error.message || "Could not assign driver. Check your connection and try again.");
+                assignDriverButton.disabled = false;
+                assignDriverButton.textContent = booking.driverId ? "Change driver" : "Assign driver";
+            }
         });
     }
     const removeDriverButton = card.querySelector(".remove-driver-btn");
     if (removeDriverButton) removeDriverButton.addEventListener("click", async () => {
-        const response = await fetch(`/api/drivers/booking/${encodeURIComponent(booking.bookingId)}/assign`, { method: "DELETE", headers: { Authorization: `Bearer ${localStorage.getItem("saarthiToken")}` } });
-        const result = await response.json();
-        if (!response.ok || !result.success) return alert(result.message || "Could not remove assignment.");
-        window.location.reload();
+        removeDriverButton.disabled = true;
+        removeDriverButton.textContent = "Removing…";
+        try {
+            const response = await fetch(`/api/drivers/booking/${encodeURIComponent(booking.bookingId)}/assign`, { method: "DELETE", headers: { Authorization: `Bearer ${localStorage.getItem("saarthiToken")}` } });
+            const result = await response.json();
+            if (response.status === 401 || response.status === 403) {
+                handleAuthFailure();
+                return;
+            }
+            if (!response.ok || !result.success) throw new Error(result.message || "Could not remove assignment.");
+            window.location.reload();
+        } catch (error) {
+            alert(error.message || "Could not remove the driver assignment. Check your connection and try again.");
+            removeDriverButton.disabled = false;
+            removeDriverButton.textContent = "Remove assignment";
+        }
     });
 
     const retryDamageButton = card.querySelector("[data-retry-damage-analysis]");

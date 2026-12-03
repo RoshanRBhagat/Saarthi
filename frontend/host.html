@@ -59,67 +59,50 @@
     >
 
     <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="css/host-dashboard.css">
 </head>
 
 
-<body class="host-page">
+<body class="host-page host-portal host-add-page">
 
 
     <!-- =====================================================
          NAVIGATION
     ====================================================== -->
 
-    <nav class="navbar">
-
-        <div class="nav-container">
-
-
-            <a
-                href="index.html"
-                class="logo"
-            >
-
-                <i
-                    class="fa-solid fa-car-side"
-                ></i>
-
-                <span>
-                    Saarthi
-                </span>
-
-            </a>
-
-
-            <div class="nav-links">
-
-                <a href="index.html">
-                    Home
-                </a>
-
-
-                
-
-
-                <a href="host-login.html">
-                    Host Portal
-                </a>
-
-            </div>
-
+    <header class="host-portal-topbar">
+        <a class="host-portal-brand" href="index.html" aria-label="Saarthi home">
+            <span class="host-brand-mark">S</span><span>Saarthi <small>HOST PORTAL</small></span>
+        </a>
+        <div class="host-topbar-actions">
+            <a class="host-market-link" href="index.html"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> View marketplace</a>
+            <div class="host-user-chip"><span class="host-user-avatar" aria-hidden="true"><i class="fa-solid fa-user"></i></span><span id="hostPortalName">Host account</span></div>
+            <button id="hostLogout" class="host-logout" type="button"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Sign out</span></button>
         </div>
-
-    </nav>
-
+    </header>
 
 
-    <!-- =====================================================
-         MAIN HERO & REGISTRATION SECTION
-    ====================================================== -->
 
-    <main class="host-hero">
+    <div class="host-portal-layout">
+        <aside class="host-sidebar" aria-label="Host portal navigation">
+            <p class="host-sidebar-label">Workspace</p>
+            <a class="host-side-link" href="host-dashboard.html#hostOverview"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> Overview</a>
+            <a class="host-side-link" href="host-dashboard.html#hostVehicles"><i class="fa-solid fa-car-side" aria-hidden="true"></i> My vehicles</a>
+            <a class="host-side-link" href="host-dashboard.html#hostBookings"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> Bookings</a>
+            <a class="host-side-link active" href="host.html" aria-current="page"><i class="fa-solid fa-circle-plus" aria-hidden="true"></i> Add a vehicle</a>
+            <a class="host-side-link" href="host-dashboard.html#hostProfile"><i class="fa-solid fa-user" aria-hidden="true"></i> Profile</a>
+            <div class="host-sidebar-help"><span class="host-help-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span><strong>Your hosting workspace</strong><p>Add a listing, then manage its availability and bookings from your dashboard.</p></div>
+        </aside>
+
+    <main class="host-hero host-add-main">
 
         <div class="host-bg-overlay"></div>
 
+        <section class="host-add-intro" aria-labelledby="hostAddTitle">
+            <span class="host-add-eyebrow">LISTING SETUP</span>
+            <h1 id="hostAddTitle">Add a vehicle</h1>
+            <p>Share your vehicle details and photos to create a new Saarthi listing.</p>
+        </section>
 
         <div class="host-container">
 
@@ -841,6 +824,7 @@
         </div>
 
     </main>
+    </div>
 
 
 

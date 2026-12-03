@@ -62,6 +62,15 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
+    const hostPortalName = document.getElementById("hostPortalName");
+    if (hostPortalName) hostPortalName.textContent = signedInUser.name || signedInUser.email || "Host account";
+
+    document.getElementById("hostLogout")?.addEventListener("click", () => {
+        localStorage.removeItem("saarthiToken");
+        localStorage.removeItem("saarthiUser");
+        window.location.replace("host-login.html");
+    });
+
     const imageInput =
         document.getElementById("carImages");
 

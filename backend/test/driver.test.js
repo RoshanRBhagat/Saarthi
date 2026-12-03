@@ -333,6 +333,8 @@ test("admin and host route guards enforce their own roles", () => {
     assert.equal(runGuard(requireAdmin, "host").statusCode, 403);
     assert.equal(runGuard(requireHost, "host").passed, true);
     assert.equal(runGuard(requireHost, "admin").statusCode, 403);
+    assert.equal(runGuard(requireHost, "customer").statusCode, 403);
+    assert.equal(runGuard(requireHost, "driver").statusCode, 403);
     assert.equal(runGuard(requireAdmin, null).statusCode, 403);
 });
 
