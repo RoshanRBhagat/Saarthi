@@ -1247,6 +1247,16 @@
 
 }
 
+.available-driver-cards { display: grid; gap: 9px; margin-top: 12px; color: #64748b; font-size: .82rem; }
+.driver-search-heading { margin: 2px 0; color: #334155; font-weight: 750; }
+.available-driver-card { display: flex; align-items: center; gap: 11px; padding: 11px; border: 1px solid #dbe3ef; border-radius: 12px; background: #fff; cursor: pointer; }
+.available-driver-card:has(input:checked) { border-color: #3164ef; box-shadow: 0 0 0 2px #3164ef20; }
+.available-driver-card input { accent-color: #3164ef; }
+.available-driver-avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #edf2ff; color: #3164ef; font-weight: 800; }
+.available-driver-card strong,.available-driver-card small { display: block; }
+.available-driver-card small { margin-top: 3px; }
+.available-driver-check { margin-left: auto; color: #3164ef; }
+
 
 /* =========================================================
    BOOKING SUMMARY

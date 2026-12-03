@@ -570,9 +570,10 @@
 
                             </label>
 
-                            <small>
-                                If you request a driver, the host can assign an approved driver after confirming your booking and payment.
-                            </small>
+                            <small>Driver service: ₹700 per rental day. Added to your total only when selected.</small>
+
+                            <div id="availableDriverCards" class="available-driver-cards hidden" aria-live="polite"></div>
+                            <input id="selectedDriverId" type="hidden" value="" aria-label="Selected driver ID">
 
                         </div>
 
@@ -643,6 +644,11 @@
                             <div class="summary-row" id="summarySubtotalRow">
                                 <span>Rental subtotal</span>
                                 <strong id="summarySubtotalAmount">₹0</strong>
+                            </div>
+
+                            <div class="summary-row hidden" id="summaryDriverFeeRow">
+                                <span>Professional driver (₹700 × rental days)</span>
+                                <strong id="summaryDriverFeeAmount">₹0</strong>
                             </div>
 
                             <div class="summary-row summary-discount-row hidden" id="summaryDiscountRow">

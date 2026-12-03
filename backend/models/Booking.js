@@ -226,6 +226,9 @@ const bookingSchema =
 
             },
 
+            driverFeePerDay: { type: Number, default: 0, min: 0 },
+            driverFeeTotal: { type: Number, default: 0, min: 0 },
+
 
             totalAmount: {
 

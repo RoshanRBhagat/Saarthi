@@ -1476,7 +1476,9 @@ function updateBookingSummary() {
     const calculatedSubtotal = Math.round(totalDays * Number(currentDailyPrice || 0) * 100) / 100;
     const subtotal = appliedCoupon ? Number(appliedCoupon.subtotalAmount) : calculatedSubtotal;
     const discount = appliedCoupon ? Number(appliedCoupon.discountAmount) : 0;
-    const total = appliedCoupon ? Number(appliedCoupon.totalAmount) : calculatedSubtotal;
+    const driverSelected = Boolean(document.getElementById("selectedDriverId")?.value);
+    const driverFee = driverSelected ? totalDays * 700 : 0;
+    const total = (appliedCoupon ? Number(appliedCoupon.totalAmount) : calculatedSubtotal) + driverFee;
 
     summaryPickupDate.textContent = pickupDate ? formatDisplayDate(pickupDate) : "—";
     summaryReturnDate.textContent = returnDate ? formatDisplayDate(returnDate) : "—";
@@ -1493,7 +1495,50 @@ function updateBookingSummary() {
     if (summaryDiscountRow) {
         summaryDiscountRow.classList.toggle("hidden", discount <= 0);
     }
+    const driverFeeRow = document.getElementById("summaryDriverFeeRow");
+    const driverFeeAmount = document.getElementById("summaryDriverFeeAmount");
+    driverFeeRow?.classList.toggle("hidden", driverFee <= 0);
+    if (driverFeeAmount) driverFeeAmount.textContent = formatCurrency(driverFee);
     summaryTotalAmount.textContent = formatCurrency(total);
+}
+
+driverRequiredInput?.addEventListener("change", () => {
+    appliedCoupon = null;
+    updateBookingSummary();
+    searchAvailableDrivers();
+    if (couponCodeInput?.value.trim()) {
+        setCouponMessage("Driver selection changed. Apply the coupon again to refresh the rental discount.", "info");
+    }
+});
+
+pickupDateInput?.addEventListener("change", searchAvailableDrivers);
+returnDateInput?.addEventListener("change", searchAvailableDrivers);
+
+async function searchAvailableDrivers() {
+    const panel = document.getElementById("availableDriverCards");
+    const selected = document.getElementById("selectedDriverId");
+    if (!panel || !selected) return;
+    selected.value = "";
+    updateBookingSummary();
+    panel.replaceChildren();
+    panel.classList.toggle("hidden", !driverRequiredInput?.checked);
+    if (!driverRequiredInput?.checked) return;
+    const city = currentCar?.city;
+    const pickupDate = pickupDateInput.value;
+    const returnDate = returnDateInput.value;
+    if (!city || !pickupDate || !returnDate || returnDate < pickupDate) {
+        panel.textContent = "Select valid pickup and return dates to find available drivers.";
+        return;
+    }
+    panel.textContent = `Searching approved drivers in ${city}…`;
+    try {
+        const response = await fetch(`/api/drivers/available?${new URLSearchParams({ city, pickupDate, returnDate })}`);
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || "Driver search failed.");
+        if (!result.data.length) { panel.textContent = `No approved drivers are available in ${city} for these dates.`; return; }
+        panel.innerHTML = `<p class="driver-search-heading">Choose an available driver in ${escapeHTML(city)}</p>` + result.data.map(driver => `<label class="available-driver-card"><input type="radio" name="selectedDriverCard" value="${escapeHTML(driver.id)}"><span class="available-driver-avatar">${escapeHTML((driver.name || "D").slice(0, 1).toUpperCase())}</span><span><strong>${escapeHTML(driver.name)}</strong><small>${escapeHTML(driver.city)} · Approved Saarthi driver</small></span><span class="available-driver-check" aria-hidden="true">✓</span></label>`).join("");
+        panel.querySelectorAll('input[name="selectedDriverCard"]').forEach(radio => radio.addEventListener("change", () => { selected.value = radio.value; updateBookingSummary(); }));
+    } catch (error) { panel.textContent = error.message || "Could not search available drivers. Try again."; }
 }
 
 async function applyCoupon() {
@@ -1633,6 +1678,12 @@ async function confirmBooking() {
 
     const driverRequired =
         driverRequiredInput.checked;
+    const selectedDriverId = document.getElementById("selectedDriverId")?.value || "";
+    if (driverRequired && !selectedDriverId) {
+        showBookingError("Choose an available driver before continuing.");
+        document.getElementById("availableDriverCards")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+    }
 
 
     const pickupDate =
@@ -1822,6 +1873,8 @@ async function confirmBooking() {
                             returnDate,
 
                             driverRequired,
+
+                            driverId: driverRequired ? selectedDriverId : "",
 
                             couponCode: appliedCoupon?.couponCode || ""
 

@@ -90,6 +90,7 @@
             <a class="host-side-link active" href="#hostOverview"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> Overview</a>
             <a class="host-side-link" href="#hostVehicles"><i class="fa-solid fa-car-side" aria-hidden="true"></i> My vehicles</a>
             <a class="host-side-link" href="#hostBookings"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> Bookings</a>
+            <a class="host-side-link" href="#hostTransactions"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Transactions</a>
             <a class="host-side-link" href="host.html"><i class="fa-solid fa-circle-plus" aria-hidden="true"></i> Add a vehicle</a>
             <a class="host-side-link" href="#hostProfile"><i class="fa-solid fa-user" aria-hidden="true"></i> Profile</a>
             <div class="host-sidebar-help"><span class="host-help-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span><strong>Your hosting workspace</strong><p>Manage your listings, bookings, handovers, and driver assignments here.</p></div>
@@ -573,6 +574,19 @@
                 </div>
 
 
+            </section>
+
+            <section class="dashboard-section host-transactions-section" id="hostTransactions" aria-labelledby="hostTransactionsTitle">
+                <div class="section-header">
+                    <div><span class="section-eyebrow">PAYMENT ACTIVITY</span><h2 id="hostTransactionsTitle">Transactions</h2></div>
+                </div>
+                <p class="host-transactions-note">Renter payments and refunds recorded for bookings on your vehicles. These amounts show what Saarthi collected; they are not host payout records.</p>
+                <div class="host-transactions-table-wrap">
+                    <table class="host-transactions-table">
+                        <thead><tr><th>Date</th><th>Booking / vehicle</th><th>Payment</th><th>Refund</th><th>Net collected</th><th>Reference</th></tr></thead>
+                        <tbody id="hostTransactionsBody"><tr><td colspan="6">Loading transactions…</td></tr></tbody>
+                    </table>
+                </div>
             </section>
 
             <section class="dashboard-section host-profile-section" id="hostProfile" aria-labelledby="hostProfileTitle">

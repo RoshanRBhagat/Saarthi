@@ -10,6 +10,8 @@ const {
     MAX_RENTAL_DAYS
 } = require("../services/carReservationService");
 const { releaseDriverDateReservations } = require("../services/driverReservationService");
+const { createDriverDateReservations, activateDriverDateReservations } = require("../services/driverReservationService");
+const Driver = require("../models/Driver");
 
 const Booking =
     require("../models/Booking");
@@ -287,7 +289,7 @@ async function createBooking(
             customerEmail,
             pickupDate,
             returnDate,
-            driverRequired,
+            driverRequired, driverId,
             couponCode
         } = req.body;
 
@@ -445,6 +447,15 @@ async function createBooking(
 
         }
 
+        let selectedDriver = null;
+        if (normalizedDriverRequest) {
+            if (!driverId) return res.status(400).json({ success: false, message: "Choose an available driver to continue." });
+            selectedDriver = await Driver.findOne({ _id: driverId, status: "active", licenseExpiry: { $gte: requestedReturn } }).select("_id city");
+            if (!selectedDriver || selectedDriver.city.trim().toLowerCase() !== String(car.city || "").trim().toLowerCase()) {
+                return res.status(409).json({ success: false, message: "That driver is unavailable for this car or location. Search again and choose another driver." });
+            }
+        } else if (driverId) return res.status(400).json({ success: false, message: "Turn on the driver option before selecting a driver." });
+
 
         /* -------------------------------------------------
            RE-CHECK AVAILABILITY
@@ -523,6 +534,9 @@ async function createBooking(
         const subtotalAmount =
             roundMoney(totalDays * dailyPrice);
 
+        const driverFeePerDay = selectedDriver ? 700 : 0;
+        const driverFeeTotal = roundMoney(totalDays * driverFeePerDay);
+
         let couponPricing;
         try {
             couponPricing = calculateCoupon(couponCode, subtotalAmount);
@@ -533,7 +547,7 @@ async function createBooking(
             });
         }
 
-        const totalAmount = couponPricing.totalAmount;
+        const totalAmount = roundMoney(couponPricing.totalAmount + driverFeeTotal);
 
 
         /* -------------------------------------------------
@@ -542,8 +556,15 @@ async function createBooking(
 
         const bookingId = `BOOK${Date.now()}${crypto.randomBytes(4).toString("hex")}`;
 
+        let driverReservation = null;
+        if (selectedDriver) {
+            driverReservation = await createDriverDateReservations({ driverId: selectedDriver._id, bookingId, pickupDate: requestedPickup, returnDate: requestedReturn });
+            if (!driverReservation.ok) return res.status(409).json({ success: false, message: "That driver was just booked for those dates. Search again and choose another driver." });
+        }
+
         const reservation = await createCarDateReservations({ carId, bookingId, pickupDate: requestedPickup, returnDate: requestedReturn });
         if (!reservation.ok) {
+            if (selectedDriver) await releaseDriverDateReservations(bookingId, selectedDriver._id, driverReservation.claimId);
             return res.status(reservation.reason === "unavailable" ? 409 : 400).json({
                 success: false,
                 message: reservation.reason === "unavailable"
@@ -595,6 +616,10 @@ async function createBooking(
 
                 dailyPrice,
 
+                driverFeePerDay,
+
+                driverFeeTotal,
+
                 subtotalAmount: couponPricing.subtotalAmount,
 
                 discountAmount: couponPricing.discountAmount,
@@ -610,11 +635,15 @@ async function createBooking(
                     "pending",
 
                 driverRequired:
-                    normalizedDriverRequest
+                    normalizedDriverRequest,
+
+                driverId: selectedDriver?._id || null
 
             });
             await activateCarDateReservations(bookingId);
+            if (selectedDriver) await activateDriverDateReservations(bookingId, selectedDriver._id, driverReservation.claimId);
         } catch (creationError) {
+            if (selectedDriver) await releaseDriverDateReservations(bookingId, selectedDriver._id, driverReservation.claimId).catch(() => {});
             // Keep the short-lived creating lease after uncertain persistence errors;
             // deleting it could let a concurrent request double-book a saved booking.
             throw creationError;
@@ -1115,6 +1144,11 @@ async function getHostBookings(
            RESPONSE DATA
         ------------------------------------------------- */
 
+        const Driver = require("../models/Driver");
+        const selectedDriverIds = bookings.map(booking => booking.driverId).filter(Boolean);
+        const selectedDrivers = await Driver.find({ _id: { $in: selectedDriverIds } }).populate("userId", "name").select("userId city").lean();
+        const selectedDriverMap = new Map(selectedDrivers.map(driver => [String(driver._id), driver]));
+
         const bookingData =
             bookings.map(
 
@@ -1154,6 +1188,12 @@ async function getHostBookings(
 
                         dailyPrice:
                             booking.dailyPrice,
+
+                        driverFeePerDay:
+                            booking.driverFeePerDay || 0,
+
+                        driverFeeTotal:
+                            booking.driverFeeTotal || 0,
 
                         subtotalAmount:
                             booking.subtotalAmount ?? booking.totalAmount,
@@ -1233,8 +1273,17 @@ async function getHostBookings(
                         driverRequired:
                             booking.driverRequired,
 
+                        driverFeePerDay:
+                            booking.driverFeePerDay || 0,
+
+                        driverFeeTotal:
+                            booking.driverFeeTotal || 0,
+
                         driverId:
                             booking.driverId,
+
+                        assignedDriver:
+                            booking.driverId ? (() => { const selected = selectedDriverMap.get(String(booking.driverId)); return selected ? { name: selected.userId?.name || "Saarthi driver", city: selected.city } : null; })() : null,
 
 
                         createdAt:

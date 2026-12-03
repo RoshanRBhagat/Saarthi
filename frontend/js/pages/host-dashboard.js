@@ -502,6 +502,8 @@ async function loadDashboard() {
                 ? bookingsResult.data
                 : [];
 
+        renderHostTransactions(allBookings);
+
 
         /* -------------------------------------------------
            RENDER
@@ -567,6 +569,41 @@ async function loadDashboard() {
 
     }
 
+}
+
+function formatTransactionMoney(value) {
+    const amount = Number(value || 0);
+    return `₹${(Number.isFinite(amount) ? amount : 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function renderHostTransactions(bookings) {
+    const body = document.getElementById("hostTransactionsBody");
+    if (!body) return;
+    if (!bookings.length) {
+        body.innerHTML = '<tr><td colspan="6">No payment activity is recorded for your vehicles yet.</td></tr>';
+        return;
+    }
+
+    body.innerHTML = bookings.map(booking => {
+        const paid = booking.paymentStatus === "paid";
+        const refunded = Math.max(0, Number(booking.refundedAmountPaise || 0) / 100);
+        const gross = paid ? Number(booking.totalAmount || 0) : 0;
+        const net = Math.max(0, gross - refunded);
+        const date = booking.paidAt || booking.createdAt;
+        const car = [booking.car?.make, booking.car?.model].filter(Boolean).join(" ") || booking.carId || "Vehicle";
+        const paymentLabel = booking.paymentStatus || "pending";
+        const refundLabel = booking.refundStatus && booking.refundStatus !== "none"
+            ? `${booking.refundStatus.replaceAll("_", " ")} · ${formatTransactionMoney(refunded)}`
+            : "None";
+        return `<tr>
+            <td>${escapeHTML(formatDate(date))}</td>
+            <td><strong>${escapeHTML(booking.bookingId)}</strong><small>${escapeHTML(car)}${Number(booking.driverFeeTotal) > 0 ? ` · driver ₹${Number(booking.driverFeeTotal).toLocaleString("en-IN")}` : ""}</small></td>
+            <td><span class="host-transaction-status ${paid ? "paid" : "pending"}">${escapeHTML(paymentLabel)}</span><small>${formatTransactionMoney(booking.totalAmount)}</small></td>
+            <td>${escapeHTML(refundLabel)}</td>
+            <td><strong>${formatTransactionMoney(net)}</strong></td>
+            <td>${escapeHTML(booking.paymentId || "—")}</td>
+        </tr>`;
+    }).join("");
 }
 
 
@@ -2336,19 +2373,12 @@ function renderBooking(
             ></i>
 
 
-            ${
-                driverRequired
-
-                    ? "Customer requested a driver."
-
-                    : "Self-drive booking."
-            }
+            ${driverRequired ? (booking.assignedDriver?.name ? `Selected driver: ${escapeHTML(booking.assignedDriver.name)} · ${escapeHTML(booking.assignedDriver.city || "")}` : "Customer requested a driver; no driver selection is recorded.") : "Self-drive booking."}
 
         </div>
 
         ${refundUnderReview ? `<div class="host-booking-refund-status" role="status">${refundStatus === "processing" ? "Refund is processing; pickup is paused until it completes." : refundStatus === "failed" ? "Refund processing failed and needs administrator attention." : "Customer cancellation and refund request is awaiting administrator review."}</div>` : refundStatus === "rejected" ? `<div class="host-booking-refund-status" role="status">Refund request was rejected; the booking remains active.</div>` : ""}
 
-        ${driverRequired && status === "confirmed" && paymentStatus === "paid" && !refundUnderReview ? `<div class="host-booking-actions"><select class="driver-select" aria-label="Select an approved driver"><option value="">Loading approved drivers…</option></select><button type="button" class="booking-action-btn confirm assign-driver-btn">${booking.driverId ? "Change driver" : "Assign driver"}</button>${booking.driverId ? `<button type="button" class="booking-action-btn cancel remove-driver-btn">Remove assignment</button>` : ""}</div>` : booking.driverId ? `<div class="driver-badge">Driver assigned</div>` : ""}
 
 
         <!-- BOOKING ACTIONS -->

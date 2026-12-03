@@ -49,18 +49,18 @@ function serializeProfile(user) {
     };
 }
 
-async function getHostProfile(req, res) {
+async function getPayoutProfile(req, res) {
     try {
         const user = await User.findById(req.user._id).select("+payoutBankDetails.accountNumberEncrypted");
-        if (!user) return res.status(404).json({ success: false, message: "Host account not found." });
+        if (!user) return res.status(404).json({ success: false, message: "Account not found." });
         return res.json({ success: true, data: serializeProfile(user) });
     } catch (error) {
-        console.error("Unable to load host profile:", error.message);
-        return res.status(500).json({ success: false, message: "Unable to load host profile." });
+        console.error("Unable to load payout profile:", error.message);
+        return res.status(500).json({ success: false, message: "Unable to load account profile." });
     }
 }
 
-async function updateHostProfile(req, res) {
+async function updatePayoutProfile(req, res) {
     try {
         const name = String(req.body.name || "").trim();
         const phone = String(req.body.phone || "").trim();
@@ -72,7 +72,7 @@ async function updateHostProfile(req, res) {
         if (phoneOwner) return res.status(409).json({ success: false, message: "That phone number is already associated with another account." });
 
         const user = await User.findById(req.user._id).select("+payoutBankDetails.accountNumberEncrypted");
-        if (!user) return res.status(404).json({ success: false, message: "Host account not found." });
+        if (!user) return res.status(404).json({ success: false, message: "Account not found." });
 
         user.name = name;
         user.phone = phone;
@@ -106,14 +106,14 @@ async function updateHostProfile(req, res) {
         }
 
         await user.save();
-        return res.json({ success: true, message: "Host profile saved.", data: serializeProfile(user) });
+        return res.json({ success: true, message: "Profile saved.", data: serializeProfile(user) });
     } catch (error) {
         if (error.code === 11000 && error.keyPattern?.phone) {
             return res.status(409).json({ success: false, message: "That phone number is already associated with another account." });
         }
-        console.error("Unable to update host profile:", error.message);
-        return res.status(500).json({ success: false, message: "Unable to save host profile." });
+        console.error("Unable to update payout profile:", error.message);
+        return res.status(500).json({ success: false, message: "Unable to save account profile." });
     }
 }
 
-module.exports = { getHostProfile, updateHostProfile };
+module.exports = { getPayoutProfile, updatePayoutProfile };

@@ -370,6 +370,7 @@ function renderBooking(
     const driverRequired =
         booking.driverRequired ===
         true;
+    const driverFeeTotal = Number(booking.driverFeeTotal || 0);
 
 
     /* =====================================================
@@ -522,6 +523,8 @@ function renderBooking(
                     `
                     : ""
             }
+
+            ${driverFeeTotal > 0 ? `<div class="booking-detail-row"><span>Professional driver (${Number(booking.driverFeePerDay || 700).toLocaleString("en-IN")}/day × ${totalDays} days)</span><strong>₹${driverFeeTotal.toLocaleString("en-IN")}</strong></div>` : ""}
 
             <div
                 class="booking-detail-row booking-total-row"

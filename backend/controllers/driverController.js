@@ -1,6 +1,8 @@
 const Driver = require("../models/Driver");
 const Booking = require("../models/Booking");
 const Car = require("../models/Car");
+const DriverReservation = require("../models/DriverReservation");
+const { getDateKeys } = require("../services/carReservationService");
 const { parseDateOnly, getIndiaTodayStartUtc, isTodayOrFutureIndia } = require("../services/bookingValidation");
 const {
     createDriverDateReservations,
@@ -16,6 +18,12 @@ function serializeDriverAssignment(booking, car) {
         pickupDate: booking.pickupDate,
         returnDate: booking.returnDate,
         status: booking.status,
+        paymentStatus: booking.paymentStatus,
+        totalDays: booking.totalDays,
+        driverFeePerDay: booking.driverFeePerDay || 0,
+        driverFeeTotal: booking.driverFeeTotal || 0,
+        paidAt: booking.paidAt,
+        paymentId: booking.paymentId,
         refundStatus: booking.refundStatus,
         pickupStatus: booking.pickupStatus,
         returnStatus: booking.returnStatus,
@@ -95,7 +103,7 @@ async function getAssignments(req, res) {
         const driver = await Driver.findOne({ userId: req.user._id });
         if (!driver || driver.status === "suspended") return res.status(403).json({ success: false, message: "An approved driver profile is required to view assignments." });
         const bookings = await Booking.find({ driverId: driver._id, driverRequired: true })
-            .select("bookingId customerName customerPhone pickupDate returnDate status paymentStatus refundStatus pickupStatus returnStatus pickupInspection.status returnInspection.status carId")
+            .select("bookingId customerName customerPhone pickupDate returnDate totalDays driverFeePerDay driverFeeTotal paidAt paymentId status paymentStatus refundStatus pickupStatus returnStatus pickupInspection.status returnInspection.status carId")
             .sort({ pickupDate: 1 })
             .lean();
         const cars = await Car.find({ carId: { $in: bookings.map(b => b.carId) } })
@@ -154,6 +162,23 @@ async function listActive(req, res) {
         .sort({ "userId.name": 1 });
     return res.json({ success: true, data: rows });
     } catch (error) { return res.status(500).json({ success: false, message: "Unable to load drivers." }); }
+}
+
+async function listAvailableForRental(req, res) {
+    const city = String(req.query.city || "").trim();
+    const pickup = parseDateOnly(req.query.pickupDate);
+    const returned = parseDateOnly(req.query.returnDate);
+    const dates = pickup && returned && returned >= pickup ? getDateKeys(pickup, returned) : null;
+    if (!city || !dates) return res.status(400).json({ success: false, message: "Choose a city and valid rental dates first." });
+    try {
+        const reserved = await DriverReservation.distinct("driverId", { dateKey: { $in: dates } });
+        const drivers = await Driver.find({ status: "active", licenseExpiry: { $gte: returned }, _id: { $nin: reserved } })
+            .select("userId city").populate("userId", "name").sort({ "userId.name": 1 }).lean();
+        const matches = drivers.filter(driver => String(driver.city || "").trim().toLowerCase() === city.toLowerCase());
+        return res.json({ success: true, data: matches.map(driver => ({ id: driver._id, name: driver.userId?.name || "Saarthi driver", city: driver.city })) });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: "Unable to search available drivers." });
+    }
 }
 
 async function review(req, res) {
@@ -260,4 +285,4 @@ async function unassign(req, res) {
     } catch (error) { return res.status(500).json({ success: false, message: "Unable to remove driver assignment." }); }
 }
 
-module.exports = { apply, getAssignments, getMyProfile, listPending, listForAdmin, listActive, review, assign, unassign, serializeDriverAssignment };
+module.exports = { apply, getAssignments, getMyProfile, listPending, listForAdmin, listActive, listAvailableForRental, review, assign, unassign, serializeDriverAssignment };

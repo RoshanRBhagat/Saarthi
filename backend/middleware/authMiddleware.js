@@ -217,6 +217,13 @@ function requireHost(
 
 }
 
+function requireDriver(req, res, next) {
+    if (!req.user || req.user.role !== "driver") {
+        return res.status(403).json({ success: false, message: "Driver access is required. Sign in with a driver account." });
+    }
+    next();
+}
+
 function requireAdmin(req, res, next) {
     if (!req.user || req.user.role !== "admin") {
         return res.status(403).json({ success: false, message: "Administrator access is required." });
@@ -233,7 +240,8 @@ module.exports = {
 
     authenticateUser,
 
-    requireHost
-    ,requireAdmin
+    requireHost,
+    requireDriver,
+    requireAdmin
 
 };

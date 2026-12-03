@@ -146,6 +146,7 @@ test("driver assignment response contains operational fields without payment or 
 
     assert.deepEqual(Object.keys(result).sort(), [
         "bookingId", "car", "customerName", "customerPhone", "pickupDate",
+        "driverFeePerDay", "driverFeeTotal", "paidAt", "paymentId", "paymentStatus", "totalDays",
         "canUploadInspection", "pickupInspectionStatus", "pickupStatus", "refundStatus", "returnDate",
         "returnInspectionStatus", "returnStatus", "status"
     ].sort());

@@ -200,7 +200,12 @@ test("registration offers driver accounts and honors the driver signup link", ()
     assert.match(authPageScript, /\["customer",\s*"host",\s*"driver"\]\.includes\(requestedRole\)/);
     const driverPage = fs.readFileSync(path.resolve(__dirname, "../../frontend/driver.html"), "utf8");
     const driverScript = fs.readFileSync(path.resolve(__dirname, "../../frontend/js/pages/driver.js"), "utf8");
-    assert.match(driverScript, /mode=register&role=driver/);
+    const driverLoginPage = fs.readFileSync(path.resolve(__dirname, "../../frontend/driver-login.html"), "utf8");
+    const driverLoginScript = fs.readFileSync(path.resolve(__dirname, "../../frontend/js/pages/driver-login.js"), "utf8");
+    assert.match(driverScript, /driver-login\.html\?mode=register/);
+    assert.match(driverLoginPage, /id="driverLoginForm"/);
+    assert.match(driverLoginPage, /id="driverRegisterForm"/);
+    assert.match(driverLoginScript, /role:\s*"driver"/);
     assert.match(driverPage, /id="apply"/);
 });
 

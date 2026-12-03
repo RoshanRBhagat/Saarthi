@@ -3,24 +3,115 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Driver | Saarthi</title>
+    <meta name="theme-color" content="#15294c">
+    <title>Driver Portal | Saarthi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/auth.css">
     <link rel="stylesheet" href="css/responsive.css">
-    <style>
-        .driver-wrap { width: min(100% - 32px, 850px); margin: 48px auto; padding: 24px; }
-        .driver-box { margin: 18px 0; padding: 24px; border-radius: 16px; background: #fff; box-shadow: 0 5px 22px #14213d12; }
-        .driver-box input, .driver-box select { display: block; width: 100%; min-width: 0; min-height: 46px; margin: 8px 0 16px; padding: 12px; border: 1px solid #ccd2dc; border-radius: 8px; font: inherit; }
-        .driver-box button { min-height: 44px; padding: 12px 20px; border: 0; border-radius: 8px; background: #176b55; color: white; font: inherit; cursor: pointer; }
-        .driver-row { padding: 14px 0; border-top: 1px solid #eee; overflow-wrap: anywhere; }
-        .muted { color: #657080; }
-        @media (max-width: 600px) {
-            .driver-wrap { margin: 18px auto; padding: 12px 0; }
-            .driver-box { padding: 16px; }
-            .driver-box button { width: 100%; }
-        }
-        @media (max-width: 360px) {
-            .driver-wrap h1 { font-size: 1.6rem; }
-        }
-    </style>
-</head><body><nav class="navbar"><div class="nav-container"><a class="logo" href="index.html">Saarthi</a><a href="index.html">Home</a></div></nav><main class="driver-wrap"><h1>Driver portal</h1><p class="muted">Apply to drive Saarthi rentals, then track approved assignments here.</p><section class="driver-box"><h2>Driver application</h2><form id="apply"><label>Driving license number<input name="licenseNumber" required maxlength="30"></label><label>License expiry date<input name="licenseExpiry" type="date" required></label><label>Operating city<input name="city" required maxlength="80"></label><button>Submit application</button></form><p id="message" role="status"></p></section><section class="driver-box"><h2>My assigned bookings</h2><button id="load">Refresh assignments</button><div id="assignments"></div></section></main><script src="js/pages/driver.js"></script></body></html>
+    <link rel="stylesheet" href="css/driver.css">
+</head>
+<body class="driver-portal">
+    <header class="driver-topbar">
+        <a class="driver-brand" href="index.html" aria-label="Saarthi home"><span class="driver-brand-mark">S</span><span>Saarthi<small>DRIVER PORTAL</small></span></a>
+        <div class="driver-topbar-actions">
+            <a class="driver-market-link" href="index.html"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> View marketplace</a>
+            <span class="driver-user-chip"><span class="driver-user-avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></span><span id="driverPortalName">Driver account</span></span>
+            <button id="driverLogout" class="driver-logout" type="button"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Sign out</span></button>
+        </div>
+    </header>
+
+    <div class="driver-layout">
+        <aside class="driver-sidebar" aria-label="Driver portal navigation">
+            <p class="driver-sidebar-label">Workspace</p>
+            <a class="driver-nav-link active" href="#driverOverview" aria-current="page"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> Overview</a>
+            <a class="driver-nav-link" href="#driverApplication"><i class="fa-regular fa-id-card" aria-hidden="true"></i> Application</a>
+            <a class="driver-nav-link" href="#driverAssignments"><i class="fa-solid fa-route" aria-hidden="true"></i> Assignments</a>
+            <a class="driver-nav-link" href="#driverTransactions"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Transactions</a>
+            <a class="driver-nav-link" href="#driverProfile"><i class="fa-solid fa-user" aria-hidden="true"></i> Profile</a>
+            <div class="driver-sidebar-help"><span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span><strong>Your driver workspace</strong><p>Keep your licence current, check assigned trips, and complete vehicle inspections here.</p></div>
+        </aside>
+
+        <main class="driver-main">
+            <section id="driverOverview" class="driver-hero" aria-labelledby="driverWelcome">
+                <div>
+                    <span class="driver-eyebrow"><i class="fa-solid fa-steering-wheel" aria-hidden="true"></i> SAARTHI DRIVER</span>
+                    <h1 id="driverWelcome">Driver workspace</h1>
+                    <p id="driverWelcomeCopy">Your application, assigned trips, and vehicle handovers in one place.</p>
+                </div>
+                <span id="driverStatusBadge" class="driver-status-badge">Application not submitted</span>
+            </section>
+
+            <section class="driver-stats" aria-label="Driver activity summary">
+                <article class="driver-stat"><span class="driver-stat-icon"><i class="fa-solid fa-route" aria-hidden="true"></i></span><div><span>Assignments</span><strong id="driverAssignmentCount">—</strong></div></article>
+                <article class="driver-stat"><span class="driver-stat-icon"><i class="fa-solid fa-car-side" aria-hidden="true"></i></span><div><span>Pickup tasks</span><strong id="driverPickupCount">—</strong></div></article>
+                <article class="driver-stat"><span class="driver-stat-icon"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></span><div><span>Return tasks</span><strong id="driverReturnCount">—</strong></div></article>
+                <article class="driver-stat"><span class="driver-stat-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span><div><span>Completed handovers</span><strong id="driverCompletedCount">—</strong></div></article>
+            </section>
+
+            <section id="driverApplication" class="driver-panel" aria-labelledby="driverApplicationTitle">
+                <div class="driver-panel-heading">
+                    <div><span class="driver-section-eyebrow">GET STARTED</span><h2 id="driverApplicationTitle">Driver application</h2><p>Submit or update your licence and operating city. Applications are reviewed by Saarthi admin.</p></div>
+                    <span class="driver-panel-icon"><i class="fa-regular fa-id-card" aria-hidden="true"></i></span>
+                </div>
+                <p id="profileStatus" class="driver-inline-status" role="status" aria-live="polite">Loading your application…</p>
+                <form id="apply" class="driver-application-form">
+                    <label>Driving licence number<input name="licenseNumber" autocomplete="off" required maxlength="30" placeholder="Enter licence number"></label>
+                    <label>Licence expiry date<input name="licenseExpiry" type="date" required></label>
+                    <label>Operating city<input name="city" autocomplete="address-level2" required maxlength="80" placeholder="City where you can accept trips"></label>
+                    <div class="driver-form-footer"><p>Approved drivers with a current licence can receive assignments and submit pickup/return inspections.</p><button id="driverApplyButton" type="submit"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Submit application</button></div>
+                </form>
+                <p id="message" class="driver-inline-status" role="status" aria-live="polite"></p>
+            </section>
+
+            <section id="driverAssignments" class="driver-panel" aria-labelledby="driverAssignmentsTitle">
+                <div class="driver-panel-heading">
+                    <div><span class="driver-section-eyebrow">YOUR TRIPS</span><h2 id="driverAssignmentsTitle">Assigned bookings</h2><p>Open a pickup or return inspection when the trip is ready for handover.</p></div>
+                    <button id="load" class="driver-refresh" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh</button>
+                </div>
+                <div id="assignments" class="driver-assignment-list"><p class="driver-empty">Sign in to see bookings assigned to you.</p></div>
+            </section>
+
+            <section id="driverTransactions" class="driver-panel" aria-labelledby="driverTransactionsTitle">
+                <div class="driver-panel-heading">
+                    <div><span class="driver-section-eyebrow">EARNINGS & PAYOUTS</span><h2 id="driverTransactionsTitle">Transactions</h2><p>Driver earnings and payout records will appear here.</p></div>
+                    <span class="driver-panel-icon"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
+                </div>
+                <p class="driver-transaction-note">Driver fee is ₹700 per rental day. This shows fees included in paid customer bookings; it does not mean a driver payout has been sent.</p>
+                <div class="driver-transaction-list" id="driverTransactionList"><p class="driver-empty">Transactions will appear when bookings are assigned.</p></div>
+            </section>
+
+            <section id="driverProfile" class="driver-panel" aria-labelledby="driverProfileTitle">
+                <div class="driver-panel-heading">
+                    <div><span class="driver-section-eyebrow">ACCOUNT & PAYOUTS</span><h2 id="driverProfileTitle">Driver profile</h2><p>Manage your contact details and the bank account where future driver payouts can be sent.</p></div>
+                    <span class="driver-panel-icon"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+                </div>
+                <p id="driverProfileStatus" class="driver-inline-status" role="status" aria-live="polite"></p>
+                <form id="driverProfileForm" class="driver-profile-form">
+                    <div class="driver-profile-grid">
+                        <label>Full name<input id="driverProfileName" name="name" type="text" minlength="2" maxlength="80" autocomplete="name" required></label>
+                        <label>Phone number<input id="driverProfilePhone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="tel-national" required></label>
+                        <label>Email address<input id="driverProfileEmail" name="email" type="email" autocomplete="email" readonly></label>
+                        <p class="driver-profile-note">Email changes are unavailable until email verification is supported.</p>
+                    </div>
+                    <div class="driver-bank-details">
+                        <div class="driver-bank-heading"><span><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span><div><h3>Payout bank details</h3><p>Account numbers are encrypted in storage and shown only as their last four digits.</p></div></div>
+                        <p id="driverBankSavedHint" class="driver-bank-saved-hint" hidden></p>
+                        <div class="driver-profile-grid">
+                            <label>Account holder name<input id="driverBankHolder" name="bankHolder" type="text" maxlength="100" autocomplete="name"></label>
+                            <label>Bank name<input id="driverBankName" name="bankName" type="text" maxlength="100" autocomplete="organization"></label>
+                            <label>Account number<input id="driverBankAccount" name="accountNumber" type="password" inputmode="numeric" autocomplete="off" minlength="9" maxlength="18" placeholder="Enter account number"></label>
+                            <label>IFSC code<input id="driverBankIfsc" name="ifsc" type="text" maxlength="11" autocapitalize="characters" placeholder="e.g. HDFC0001234"></label>
+                        </div>
+                    </div>
+                    <div class="driver-profile-footer"><span>Bank details are saved for future payouts; Saarthi does not initiate driver transfers yet.</span><button class="driver-profile-save" type="submit"><i class="fa-solid fa-check" aria-hidden="true"></i> Save profile</button></div>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <script src="js/pages/driver.js"></script>
+</body>
+</html>
